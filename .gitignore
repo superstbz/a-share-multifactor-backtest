@@ -1,0 +1,36 @@
+# ===== Python 虚拟环境 =====
+.venv/
+venv/
+env/
+
+# ===== Python 缓存 =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.swp
+*~
+
+# ===== 运行数据与缓存（不入库） =====
+gmcache/
+factor_result/
+ic_result/
+backtest_result/
+selection_result/
+分层回测结果/
+*.log
+*.csv
+*.zip
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+
+requirements.txt

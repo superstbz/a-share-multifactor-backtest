@@ -8,9 +8,9 @@
       输出净值曲线、绩效指标与图表。可反复使用：回测区间、基准都可在下方配置区改。
 
 【数据来源】
-  - 换仓明细：selection_result/换仓明细.csv（列：换仓日, 动作, 股票代码, 说明；
+  - 换仓明细：选股回测/selection_result/换仓明细.csv（列：换仓日, 动作, 股票代码, 说明；
               动作 ∈ 买入 / 卖出 / 强制持有）
-  - 个股日收益：factor_result/ret_1d_wide.csv（后复权收盘价的单日涨跌幅 pct_change）
+  - 个股日收益：因子构造/factor_result/ret_1d_wide.csv（后复权收盘价的单日涨跌幅 pct_change）
   - 基准：见下方 BENCHMARKS 列表，可配多个；每个基准可走本地 CSV（date+ret/close）
           或掘金 history 接口（csv 留空时，需打开掘金终端）。
 
@@ -36,8 +36,8 @@ import pandas as pd
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 1) 输入文件
-TRADE_FILE = 'selection_result/换仓明细.csv'     # 实际换仓动作（含强制持有期）
-RETURN_FILE = 'factor_result/ret_1d_wide.csv'     # 个股日收益宽表（date + 股票，值=当日收益）
+TRADE_FILE = 'selection_result/换仓明细.csv'  # 实际换仓动作（含强制持有期）
+RETURN_FILE = '../因子构造/factor_result/ret_1d_wide.csv'  # 个股日收益宽表（date + 股票，值=当日收益）
 
 # 2) 回测区间（'YYYY-MM-DD'；留空=自动：起点取首个换仓日，终点取收益表最后一日）
 START_DATE = ''
@@ -65,7 +65,7 @@ STAMP_TAX_RATE = 0.001     # 印花税：千 1，卖出单边（2023-08-28 后�
 SLIPPAGE_RATE = 0.001      # 滑点：千 1，买卖双边
 
 # 5) 输出
-OUTPUT_DIR = 'backtest_result'   # 结果输出子目录（相对本脚本所在目录）
+OUTPUT_DIR = 'backtest_result'  # 结果输出子目录（相对本脚本所在目录）
 PLOT = True                      # 是否画图
 ANNUALIZE = 252                  # 年化交易日数
 

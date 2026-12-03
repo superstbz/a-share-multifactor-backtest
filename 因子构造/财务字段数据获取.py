@@ -1,16 +1,16 @@
 # coding=utf-8
 """
 ================================================================================
- 财务数据字段获取（掘金量化 gm.api 版）
+ 财务字段数据获取（掘金量化 gm.api 版）
 --------------------------------------------------------------------------------
- 职责：只负责「取财务数据字段」。
-   1. 拉取指定财务接口的字段数据（如收入、利润、资产负债等）
-   2. 按报告期整理成一张面板数据（长表）
-   3. 落成「一张表」finance_data.csv，供后续程序直接读取
+ 职责：只负责「取财务字段数据」。
+   1. 掘金全部股票财务字段获取函数都写在本文件（见下方 API_FUNCS 注册表）
+   2. 配置 FIN_API 选接口、FIN_FIELDS 选字段，要哪个取哪个
+   3. 落成「一张表」finance_data.csv（date, symbol, 各财务字段）
+      —— 与量价字段数据表 aligned_data.csv 结构相同（日期 + 股票代码 + 字段列）
 
- 用法：直接运行本文件（跑一次即可），之后计算程序直接读表，
-       不必再重新拉数。
-    python 基础字段数据获取.py
+ 用法：改【配置区】后直接运行（跑一次即可），之后计算程序直接读表：
+    python 财务字段数据获取.py
  运行前提：掘金终端已打开并登录；pip install gm。
 ================================================================================
 """
@@ -30,8 +30,8 @@ warnings.filterwarnings('ignore')
 # =====================================================================
 # 【配置区】—— 财务数据相关配置
 # =====================================================================
-# token：掘金终端「用户-密钥管理」里查看；建议用环境变量 GM_TOKEN 覆盖，避免明文提交
-set_token('267dc168c0b4172a4420cb3a6b5a86020b604992')
+# token：掘金终端「用户-密钥管理」里查看；从环境变量 GM_TOKEN 读取，避免明文提交
+set_token(os.environ.get('GM_TOKEN', ''))
 
 STOCK_POOL =       'index:SHSE.000852'                   # 股票池：直接写代码列表（交易所.代码）
 # 'index:SHSE.000852'      # 中证1000成分股
@@ -41,15 +41,27 @@ STOCK_POOL =       'index:SHSE.000852'                   # 股票池：直接写
 START_DATE = '2021-01-01'               # 起止日期（财务接口按报告期过滤）
 END_DATE = '2023-12-31'
 
-FIN_API = 'stk_get_finance_prime'       # 财务数据接口：财务主要指标
-                                        # 备选：stk_get_fundamentals_income=利润表 / balance=资产负债表 / cash_flow=现金流量表
-# 要提取的财务字段（逗号分隔），字段名请对照掘金「财务主要指标」表，按需增删：
-#   ttl_inc_oper  营业总收入         inc_oper     营业收入
-#   oper_prof     营业利润           ttl_prof     利润总额
-#   net_prof_pcom 归母净利润         eps_basic    基本每股收益
-#   ttl_ast       总资产             ttl_liab     总负债
-#   ttl_eqy_pcom  归母股东权益
+# 用哪个接口（掘金全部股票财务字段获取函数，见下方 API_FUNCS 注册表）：
+#   stk_get_finance_prime          财务主要指标（收入/利润/资产负债/每股指标）
+#   stk_get_finance_deriv          财务衍生指标（ROE/ROA/毛利率等比率类）
+#   stk_get_fundamentals_income    利润表
+#   stk_get_fundamentals_balance   资产负债表
+#   stk_get_fundamentals_cashflow  现金流量表
+#   stk_get_daily_valuation        每日估值指标（日频：pe/pb/ps/pcf 等）
+FIN_API = 'stk_get_finance_prime'
+
+# 要提取的财务字段（逗号分隔），字段名对照掘金各接口的字段说明，按需增删：
+#   财务主要指标常用：ttl_inc_oper 营业总收入 / oper_prof 营业利润 / ttl_prof 利润总额
+#                     net_prof_pcom 归母净利润 / eps_basic 基本每股收益
+#                     ttl_ast 总资产 / ttl_liab 总负债 / ttl_eqy_pcom 归母股东权益
+#   每日估值指标常用：pe / pb / ps / pcf / total_mv / circ_mv
 FIN_FIELDS = 'ttl_inc_oper,oper_prof,ttl_prof,net_prof_pcom,ttl_ast,ttl_liab'
+
+# 报告期 / 数据类型（一般不用改；含义见掘金文档）：
+#   rpt_type:  0=合并报表(默认) 1=母公司
+#   data_type: 0=本报告期 1=年初至今累计
+RPT_TYPE = None
+DATA_TYPE = None
 
 USE_CACHE = True                        # 缓存原始财务数据，避免重复请求网络
 
@@ -102,26 +114,27 @@ def _pool_key(symbols):
 
 
 # =====================================================================
-# 拉取财务数据（如需更多字段，在 FIN_FIELDS 里追加）
+# 拉取财务数据：逐股循环调用掘金接口
 # =====================================================================
-def fetch_finance(symbols):
-    cache_file = os.path.join(
-        OUTPUT_DIR, 'finance_raw_cache_%s_%s_%s_%s.csv'
-        % (FIN_API, START_DATE.replace('-', ''), END_DATE.replace('-', ''),
-           _pool_key(symbols)))
-    if USE_CACHE and os.path.exists(cache_file):
-        print('命中缓存，直接读取: %s' % cache_file)
-        return pd.read_csv(cache_file)
+def _fetch_loop(symbols, api_func, label):
+    """逐股调用掘金财务接口，返回拼接长表。
 
+    api_func: 掘金接口函数（下方 API_FUNCS 注册表里那 6 个）
+    label:    接口中文名（打印进度用）
+    """
     frames, total = [], len(symbols)
     for i, sym in enumerate(symbols):
         try:
-            # 财务主要指标：收入、利润、资产负债、每股指标等字段
-            df = stk_get_finance_prime(symbol=sym, fields=FIN_FIELDS,
-                                       start_date=START_DATE, end_date=END_DATE,
-                                       df=True)
+            if api_func is stk_get_daily_valuation:
+                # 每日估值指标：只有 start/end_date，没有报告期参数
+                df = api_func(symbol=sym, fields=FIN_FIELDS,
+                              start_date=START_DATE, end_date=END_DATE, df=True)
+            else:
+                df = api_func(symbol=sym, fields=FIN_FIELDS, rpt_type=RPT_TYPE,
+                              data_type=DATA_TYPE, start_date=START_DATE,
+                              end_date=END_DATE, df=True)
             if df is None or df.empty:
-                print('  [%d/%d] %s 无财务数据' % (i + 1, total, sym))
+                print('  [%d/%d] %s 无%s数据' % (i + 1, total, sym, label))
                 continue
             if 'symbol' not in df.columns:
                 df['symbol'] = sym
@@ -131,10 +144,66 @@ def fetch_finance(symbols):
         time.sleep(0.05)                    # 控制请求频率
         if (i + 1) % 50 == 0:
             print('  进度 %d/%d' % (i + 1, total))
-
     if not frames:
-        raise RuntimeError('所有股票均未拉到财务数据，请检查 token / 掘金终端 / 时间范围 / FIN_API / FIN_FIELDS')
-    raw = pd.concat(frames, ignore_index=True)
+        raise RuntimeError('所有股票均未拉到%s数据，请检查 token / 掘金终端 / 时间范围 / FIN_API / FIN_FIELDS' % label)
+    return pd.concat(frames, ignore_index=True)
+
+
+# =====================================================================
+# 掘金全部股票财务字段获取函数（配置 FIN_API 选哪个就用哪个）
+# =====================================================================
+def fetch_finance_prime(symbols):
+    """财务主要指标：收入、利润、资产负债、每股指标等"""
+    return _fetch_loop(symbols, stk_get_finance_prime, '财务主要指标')
+
+
+def fetch_finance_deriv(symbols):
+    """财务衍生指标：ROE / ROA / 毛利率等比率类"""
+    return _fetch_loop(symbols, stk_get_finance_deriv, '财务衍生指标')
+
+
+def fetch_income(symbols):
+    """利润表"""
+    return _fetch_loop(symbols, stk_get_fundamentals_income, '利润表')
+
+
+def fetch_balance(symbols):
+    """资产负债表"""
+    return _fetch_loop(symbols, stk_get_fundamentals_balance, '资产负债表')
+
+
+def fetch_cashflow(symbols):
+    """现金流量表"""
+    return _fetch_loop(symbols, stk_get_fundamentals_cashflow, '现金流量表')
+
+
+def fetch_daily_valuation(symbols):
+    """每日估值指标（日频）：pe / pb / ps / pcf 等"""
+    return _fetch_loop(symbols, stk_get_daily_valuation, '每日估值指标')
+
+
+API_FUNCS = {
+    'stk_get_finance_prime':         fetch_finance_prime,
+    'stk_get_finance_deriv':         fetch_finance_deriv,
+    'stk_get_fundamentals_income':   fetch_income,
+    'stk_get_fundamentals_balance':  fetch_balance,
+    'stk_get_fundamentals_cashflow': fetch_cashflow,
+    'stk_get_daily_valuation':       fetch_daily_valuation,
+}
+
+
+def fetch_finance(symbols):
+    """按 FIN_API 调用对应接口拉取，带缓存（接口名进缓存文件名，换接口不会误命中）。"""
+    if FIN_API not in API_FUNCS:
+        raise RuntimeError('FIN_API 未识别: %s，可选: %s' % (FIN_API, list(API_FUNCS)))
+    cache_file = os.path.join(
+        OUTPUT_DIR, 'finance_raw_cache_%s_%s_%s_%s.csv'
+        % (FIN_API, START_DATE.replace('-', ''), END_DATE.replace('-', ''),
+           _pool_key(symbols)))
+    if USE_CACHE and os.path.exists(cache_file):
+        print('命中缓存，直接读取: %s' % cache_file)
+        return pd.read_csv(cache_file)
+    raw = API_FUNCS[FIN_API](symbols)
     if USE_CACHE:
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         raw.to_csv(cache_file, index=False)
@@ -142,24 +211,25 @@ def fetch_finance(symbols):
 
 
 # =====================================================================
-# 数据对齐：按报告期整理面板数据
-## 财务数据按财报期发布，不像量价数据需要交易日历对齐，这里只做标准化
+# 数据对齐：按日期整理面板数据
+## 财务报表按报告期发布、每日估值按交易日，这里统一成 date 列
 # =====================================================================
 def align_finance(raw):
     df = raw.copy()
 
-    # 报告期列：不同版本接口命名可能不同（end_date / rpt_date），做兼容识别
+    # 日期列：不同接口命名不同（报告期 end_date/rpt_date、每日估值 trade_date），做兼容识别
     rpt_col = next((c for c in df.columns if str(c).lower() in
-                    ('end_date', 'rpt_date', 'rptdate', 'report_date')), None)
+                    ('end_date', 'rpt_date', 'rptdate', 'report_date',
+                     'pub_date', 'trade_date', 'date')), None)
     if rpt_col is None:
-        print('[警告] 未识别到报告期列，可用列: %s' % list(df.columns))
+        print('[警告] 未识别到日期列，可用列: %s' % list(df.columns))
         rpt_col = df.columns[0]
     df['date'] = pd.to_datetime(df[rpt_col]).dt.date
 
     df['symbol'] = df['symbol'].astype(str).str.upper()
     df = df.sort_values(['symbol', 'date']).reset_index(drop=True)
 
-    print('财务数据对齐完成：%d 条记录，覆盖 %d 只股票、%d 个报告期'
+    print('财务数据对齐完成：%d 条记录，覆盖 %d 只股票、%d 个日期'
           % (len(df), df['symbol'].nunique(), df['date'].nunique()))
     return df
 
@@ -171,7 +241,8 @@ def save_finance_data(data):
     """把财务数据长表落成一张表 FIN_FILE。
 
     输出列：date, symbol, 以及 FIN_FIELDS 里配置的各财务字段。
-    （一行 = 某股票在某报告期的一条财务记录）
+    （一行 = 某股票在某报告期 / 交易日的一条财务记录；
+      与量价表 aligned_data.csv 同构：日期 + 股票代码 + 字段列）
     """
     fields = [f.strip() for f in FIN_FIELDS.split(',') if f.strip()]
     missing = [f for f in fields if f not in data.columns]
@@ -185,11 +256,11 @@ def save_finance_data(data):
 
 
 def main():
-    """拉取财务数据字段 → 对齐 → 保存成一张表。跑一次即可，之后计算程序直接读表。"""
+    """拉取财务字段数据 → 对齐 → 保存成一张表。跑一次即可，之后计算程序直接读表。"""
     symbols = resolve_stock_pool()
     if not symbols:
         raise RuntimeError('股票池为空')
-    raw = fetch_finance(symbols)       # 1. 拉取财务数据
+    raw = fetch_finance(symbols)       # 1. 按 FIN_API 拉取财务字段
     data = align_finance(raw)          # 2. 数据对齐
     save_finance_data(data)            # 3. 落成一张表
 

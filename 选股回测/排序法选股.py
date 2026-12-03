@@ -44,7 +44,7 @@ import pandas as pd
 #    trade_date, symbol, factor_name, factor_value
 #  其中 factor_name 是因子标识，一个文件包含全部因子。
 # =====================================================================
-DATA_CSV = r'factor_result\alpha158_factor_values_long.csv'
+DATA_CSV = r'../因子构造/factor_result\alpha158_factor_values_long.csv'
 
 # 从 DATA_CSV 中挑选哪些因子参与排名（name 需与 factor_name 列完全一致）。
 #  direction 排名方向：'desc' = 因子值越大名次越靠前（越大越好）；

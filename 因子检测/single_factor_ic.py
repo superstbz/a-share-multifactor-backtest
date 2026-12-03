@@ -43,8 +43,8 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parent  # 程序所在目录，文件默认从这里读
 
 # 1) 输入文件（放同目录写文件名即可；也可写绝对路径）
-FACTOR_FILE = "factor_result/26日指数移动均线_wide.csv"     # 因子宽表：date + 股票，值=因子值（换成你要测的因子文件名即可）
-RETURN_FILE = "factor_result/ret_1d_wide.csv"    # 收益率宽表：date + 股票，值=当日收益率
+FACTOR_FILE = "../因子构造/factor_result/26日指数移动均线_wide.csv"     # 因子宽表：date + 股票，值=因子值（换成你要测的因子文件名即可）
+RETURN_FILE = "../因子构造/factor_result/ret_1d_wide.csv"  # 收益率宽表：date + 股票，值=当日收益率
 
 # 2) 检测区间（写 "YYYY-MM-DD" 字符串；None 表示不限、测全区间）
 START_DATE = "2022-01-04"   # 检测起点（例 "2022-01-04"；不限则写 None）
@@ -60,7 +60,7 @@ IC_METHODS = ["pearson", "spearman"]
 SAMPLE_STEP = 1
 
 # 6) 输出
-OUTPUT_DIR = "ic_result"   # 结果输出子目录（相对程序所在目录）
+OUTPUT_DIR = "ic_result"  # 结果输出子目录（相对程序所在目录）
 SAVE_CSV = True            # 是否导出逐期 IC 序列 + 汇总表
 PLOT = True                # 是否画图
 

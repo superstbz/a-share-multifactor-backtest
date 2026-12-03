@@ -11,7 +11,7 @@
 
  用法：直接运行本文件（跑一次即可），之后「因子值以及收益率计算.py」读表计算，
        不必再重新拉数。
-    python 数据获取.py
+    python 基础字段数据获取.py
  运行前提：掘金终端已打开并登录；pip install gm。
 ================================================================================
 """
@@ -55,7 +55,7 @@ WARMUP_DAYS = 90                       # 暖机期（交易日）：在 START_DA
 USE_CACHE = True                        # 缓存原始量价数据，避免重复请求网络
 
 OUTPUT_DIR = 'factor_result'            # 结果输出目录
-ALIGNED_FILE = os.path.join(OUTPUT_DIR, 'aligned_data.csv')   # 对齐后落成的一张表（date,symbol,open/high/low/close/volume/amount/free_shr）
+ALIGNED_FILE = os.path.join(OUTPUT_DIR, 'aligned_data.csv')   # 对齐后落成的一张表（date,symbol,open/high/low/close/volume/amount/vwap/free_shr）
 
 
 # =====================================================================
@@ -189,7 +189,7 @@ def align_data(raw):
         calendar = sorted(raw['date'].unique())
 
     data = {}
-    for field in ['open', 'high', 'low', 'close', 'volume', 'amount','free_shr']:
+    for field in ['open', 'high', 'low', 'close', 'volume', 'amount', 'free_shr']:
         piv = raw.pivot_table(index='date', columns='symbol',
                               values=field, aggfunc='last')
         piv = piv.reindex(calendar)
@@ -198,6 +198,20 @@ def align_data(raw):
         else:
             piv = piv.ffill(limit=10)       # 价格前值填充，超过 10 天仍缺失则保留 NaN
         data[field] = piv
+
+    # ---- VWAP（成交均价）：按成交量加权的平均成交价 = 当日总成交额 / 当日总成交量 ----
+    # 原始字段与来源：amount（成交额）、volume（成交量），均来自 gm.api 的 history 日线数据
+    #（即 raw_cache_*.csv 的 amount/volume 两列，不复权原始值）。
+    # 处理规则：
+    #   1) volume 缺失或为 0（停牌 / 无成交）→ 无真实成交均价，vwap 置 NaN；
+    #   2) amount 缺失或为 0（数据异常）→ vwap 置 NaN；
+    #   3) 其余情况 vwap = amount / volume，四舍五入保留 4 位小数。
+    # 注意：open/high/low/close 为 ADJUST_POST 后复权价，而 amount/volume 为不复权原始值，
+    #       故 vwap 是不复权的真实成交均价，与复权价不在同一量纲，使用时需留意。
+    vol = data['volume'].astype(float)
+    amt = data['amount'].astype(float)
+    data['vwap'] = ((amt / vol).where((vol > 0) & (amt > 0))).round(4)
+
     print('数据对齐完成：%d 个交易日 × %d 只股票'
           % (len(calendar), data['close'].shape[1]))
     return data
@@ -249,9 +263,23 @@ def fetch_industry_map(symbols):
 # 市值数据：每日市值宽表（新版 stk_get_daily_mktvalue，按交易日出数，无财报期错配）
 # =====================================================================
 def fetch_mktcap(symbols):
-    """返回 日期 × 股票 的市值宽表；MCAP_FIELD 用 a_mv(流通A股) / tot_mv(总市值)。"""
-    frames = []
-    for sym in symbols:
+    """返回 日期 × 股票 的市值宽表；MCAP_FIELD 用 a_mv(流通A股) / tot_mv(总市值)。
+
+    带缓存（USE_CACHE 控制）与进度输出，避免每次重跑都逐只请求掘金、长时间无输出而显得像卡住。
+    """
+    cache_file = os.path.join(
+        OUTPUT_DIR, 'mktcap_cache_%s_%s_%s.csv'
+        % (START_DATE.replace('-', ''), END_DATE.replace('-', ''), _pool_key(symbols)))
+    if USE_CACHE and os.path.exists(cache_file):
+        print('命中市值缓存，直接读取: %s' % cache_file)
+        piv = pd.read_csv(cache_file, index_col=0)
+        piv.index = pd.to_datetime(piv.index).date
+        piv.columns = piv.columns.astype(str)
+        return piv.ffill(limit=10)
+
+    frames, total = [], len(symbols)
+    print('开始拉取市值数据: %d 只股票（约需数分钟，请耐心等待）' % total)
+    for i, sym in enumerate(symbols):
         try:
             df = stk_get_daily_mktvalue(symbol=sym, fields=MCAP_FIELD,
                                         start_date=START_DATE, end_date=END_DATE,
@@ -259,17 +287,25 @@ def fetch_mktcap(symbols):
             if df is not None and not df.empty:
                 frames.append(df)
         except Exception as e:
-            print('  %s 市值获取失败: %s' % (sym, e))
+            print('  [%d/%d] %s 市值获取失败: %s' % (i + 1, total, sym, e))
+        time.sleep(0.02)                    # 控制请求频率
+        if (i + 1) % 50 == 0:
+            print('  市值进度 %d/%d' % (i + 1, total))
+
     if not frames:
-        print('[警告] 市值数据未取到，跳过市值中性化')
+        print('[警告] 市值数据未取到，输出将不含市值列（%s）' % MCAP_FIELD)
         return None
     df = pd.concat(frames, ignore_index=True)
     if MCAP_FIELD not in df.columns or 'trade_date' not in df.columns:
-        print('[警告] 市值数据缺少 %s / trade_date 列，跳过市值中性化' % MCAP_FIELD)
+        print('[警告] 市值数据缺少 %s / trade_date 列，输出将不含市值列' % MCAP_FIELD)
         return None
     df['date'] = pd.to_datetime(df['trade_date']).dt.date
     piv = df.pivot_table(index='date', columns='symbol',
                          values=MCAP_FIELD, aggfunc='last')
+    if USE_CACHE:
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        piv.to_csv(cache_file)
+        print('市值缓存已保存: %s' % cache_file)
     print('市值数据: %d 个交易日 x %d 只股票（字段 %s）'
           % (piv.shape[0], piv.shape[1], MCAP_FIELD))
     return piv.ffill(limit=10)
@@ -281,11 +317,11 @@ def fetch_mktcap(symbols):
 def save_aligned_data(data):
     """把对齐后的量价宽表合并成一张长表并保存到 ALIGNED_FILE。
 
-    输出列：date, symbol, open, high, low, close, volume, amount, free_shr
+    输出列：date, symbol, open, high, low, close, volume, amount, vwap, free_shr
     （一行 = 某股票在某交易日的一条记录）。「因子值以及收益率计算.py」直接读这张表，
     不再重新拉数、不再重新对齐。
     """
-    fields = ['open', 'high', 'low', 'close', 'volume', 'amount', 'free_shr']
+    fields = ['open', 'high', 'low', 'close', 'volume', 'amount', 'vwap', 'free_shr']
     parts = [data[f].stack().rename(f) for f in fields]
     long_df = pd.concat(parts, axis=1).reset_index()
     long_df.columns = ['date', 'symbol'] + fields

@@ -42,7 +42,7 @@ import pandas as pd
 
 # 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 
 # =====================================================================
@@ -321,18 +321,6 @@ def run():
     print('=' * 78)
     print('  因子: %s | 分组数: %d | 截面期: %s' % (', '.join(FACTORS), N_GROUPS, PERIOD))
 
-    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
-    archive_outputs(_abspath(OUTPUT_DIR),
-                    ['*_N%d_分组绩效.csv' % N_GROUPS,
-                     '*_N%d_分组净值.csv' % N_GROUPS,
-                     '*_N%d_分组净值.png' % N_GROUPS],
-                    tag=make_tag('%s等%d个因子' % (FACTORS[0], len(FACTORS)) if len(FACTORS) > 1 else FACTORS[0],
-                                 'N%d' % N_GROUPS, PERIOD, START_DATE, END_DATE),
-                    params={'因子': ', '.join(FACTORS), '分组数': N_GROUPS, '截面期': PERIOD,
-                            '区间': '%s ~ %s' % (START_DATE or '全区间', END_DATE or '全区间'),
-                            '剔除停牌': FILTER_SUSPEND, '剔除涨停': FILTER_LIMIT_UP},
-                    script='因子分层回测.py')
-
     # 1) 收益表（日历 + 股票池）
     ret = load_returns()
     dates = ret.index.tolist()
@@ -474,6 +462,11 @@ def _report(factor_name, summary, navs, start_dt, end_dt, n_rebalance):
 
     if PLOT:
         _plot(curve, prefix, out_dir)
+
+    archive_outputs(out_dir,
+                    ['%s_分组绩效.csv' % prefix, '%s_分组净值.csv' % prefix,
+                     '%s_分组净值.png' % prefix],
+                    script='因子分层回测.py')
 
 
 def _plot(curve, prefix, out_dir):

@@ -38,7 +38,7 @@ import pandas as pd
 
 # 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 
 # 注意：matplotlib 仅用于画图，已改为惰性导入（见 setup_chinese_font / _plot）。
@@ -310,15 +310,6 @@ def run(
     print("      t值(NW) 校正了重叠采样造成的自相关，持有期较长时看它更可靠。")
 
     prefix = factor_path.stem
-    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
-    archive_outputs(str(out_root),
-                    [prefix + '_ic_summary.csv', prefix + '_ic_series.csv', prefix + '_ic_plot.png'],
-                    tag=make_tag(prefix, start or '', end or '', 'P' + '-'.join(str(p) for p in periods)),
-                    params={'因子文件': factor_path.name,
-                            '区间': '%s ~ %s' % (start or '不限', end or '不限'),
-                            '持有期': list(periods), 'IC口径': list(methods),
-                            '采样步长': sample_step},
-                    script='single_factor_ic.py')
     if save_csv:
         summary_path = out_root / f"{prefix}_ic_summary.csv"
         summary.to_csv(summary_path, index=False, encoding="utf-8-sig")
@@ -330,6 +321,10 @@ def run(
 
     if plot:
         _plot(summary, series_store, prefix, out_root)
+
+    archive_outputs(str(out_root),
+                    [prefix + '_ic_summary.csv', prefix + '_ic_series.csv', prefix + '_ic_plot.png'],
+                    script='single_factor_ic.py')
 
 
 def _plot(summary: pd.DataFrame, series_store: dict, prefix: str, out_root: Path) -> None:

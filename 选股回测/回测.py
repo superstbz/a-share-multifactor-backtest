@@ -33,7 +33,7 @@ import pandas as pd
 
 # 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 
 # ====================================================================
@@ -334,17 +334,6 @@ def _benchmark_metrics(nav_inv, bench_inv, ret_net, bench_net, n_days, years):
 def _report(metrics, bench_metrics, start, end, nav_inv, bench_inv, turn_in_window):
     """输出控制台汇总 + CSV + 图表。"""
     out_dir = _abspath(OUTPUT_DIR)
-    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
-    archive_outputs(out_dir,
-                    ['回测净值曲线.csv', '回测绩效汇总.csv', '回测基准对比.csv',
-                     '回测换手明细.csv', '回测净值曲线.png'],
-                    tag=make_tag(start, end, '+'.join(bench_inv.keys())),
-                    params={'回测区间': '%s ~ %s' % (start, end),
-                            '基准': ', '.join(bench_inv.keys()),
-                            '换仓明细': TRADE_FILE,
-                            '收益表': RETURN_FILE,
-                            '佣金': COMMISSION_RATE, '印花税': STAMP_TAX_RATE, '滑点': SLIPPAGE_RATE},
-                    script='回测.py')
     os.makedirs(out_dir, exist_ok=True)
 
     # 净值曲线 CSV（组合 + 各基准净值 + 各基准累计阿尔法）
@@ -411,6 +400,11 @@ def _report(metrics, bench_metrics, start, end, nav_inv, bench_inv, turn_in_wind
 
     if PLOT:
         _plot(curve, list(bench_inv.keys()), out_dir)
+
+    archive_outputs(out_dir,
+                    ['回测净值曲线.csv', '回测绩效汇总.csv', '回测基准对比.csv',
+                     '回测换手明细.csv', '回测净值曲线.png'],
+                    script='回测.py')
 
 
 def _plot(curve, bench_names, out_dir):

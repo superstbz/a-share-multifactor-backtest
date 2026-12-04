@@ -26,9 +26,12 @@ import pandas as pd
 
 from gm.api import *
 
+# 股票池统一从 CSV 加载（loader 复用 量价字段数据获取.py 里的实现）
+from 量价字段数据获取 import load_stock_pool_from_csv  # noqa: E402
+
 # 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 warnings.filterwarnings('ignore')
 
@@ -38,10 +41,9 @@ warnings.filterwarnings('ignore')
 # token：掘金终端「用户-密钥管理」里查看；从环境变量 GM_TOKEN 读取，避免明文提交
 set_token(os.environ.get('GM_TOKEN', ''))
 
-STOCK_POOL =       'index:SHSE.000852'                   # 股票池：直接写代码列表（交易所.代码）
-# 'index:SHSE.000852'      # 中证1000成分股
-# 也可以写指数成分股（区间内成分并集，注意幸存者偏差）：
-# STOCK_POOL = 'index:SHSE.000300'      # 沪深300成分股
+STOCK_POOL = ''                          # 旧：直接写代码列表或 'index:...'；留空则改用下方 STOCK_POOL_CSV
+STOCK_POOL_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              '..', '股票池构建', 'stock_pool_20240628.csv')   # 股票池统一从这里读（列：stock_code）
 
 START_DATE = '2021-01-01'               # 起止日期（财务接口按报告期过滤）
 END_DATE = '2023-12-31'
@@ -79,22 +81,26 @@ FIN_FILE = os.path.join(OUTPUT_DIR, 'finance_data.csv')   # 财务数据落成�
 #嗷嗷嗷，写指数要加index，写股票代码就不用他直接返回了
 # =====================================================================
 def resolve_stock_pool():
+    # 优先从 CSV 读取股票池（统一入口，改文件即可换池）
+    if STOCK_POOL_CSV:
+        return load_stock_pool_from_csv(STOCK_POOL_CSV)
     pool = STOCK_POOL
     if isinstance(pool, str) and pool.startswith('index:'):
         index_symbol = pool.split(':', 1)[1]
         try:
             # 新版接口 stk_get_index_constituents 只支持「单日」成分股查询，
             # 旧接口 get_history_constituents 已弃用（返回 list，不再可用）。
-            # 用 END_DATE 所在区间最后一个交易日做锚点，取该时点成分股。
-            anchor = _last_trade_date()
+            # 锚点取 START_DATE 后第一个交易日：只用起点当天已知的成分，避免前视。
+            anchor = _first_trade_date()
             df = stk_get_index_constituents(index=index_symbol, trade_date=anchor)
             if df is None or len(df) == 0:
-                # 锚定日取不到时兜底：默认最新交易日
+                # 锚定日取不到时兜底：退回最新交易日（含前视，仅应急）
+                print('[警告] %s 取不到成分股，兜底改用最新成分（含前视，仅应急）' % anchor)
                 df = stk_get_index_constituents(index=index_symbol)
-                anchor = '最新交易日'
+                anchor = '最新交易日（含前视）'
             col = 'symbol' if 'symbol' in df.columns else df.columns[0]
             pool = sorted(set(df[col].astype(str).tolist()))
-            print('从指数 %s 提取成分股 %d 只（锚定 %s，单时点成分，含幸存者偏差，研究时注意）'
+            print('从指数 %s 提取成分股 %d 只（锚定 %s，起点单时点成分；忽略期间调仓，无前视）'
                   % (index_symbol, len(pool), anchor))
         except Exception as e:
             print('指数成分获取失败: %s，请改用代码列表' % e)
@@ -102,15 +108,15 @@ def resolve_stock_pool():
     return [str(s).upper() for s in pool]
 
 
-def _last_trade_date():
-    """返回 END_DATE（含）之前最后一个交易日，用于锚定指数成分股查询。"""
+def _first_trade_date():
+    """返回 START_DATE（含）之后第一个交易日，用于锚定指数成分股查询（无前视）。"""
     try:
         ds = get_trading_dates(exchange='SHSE', start_date=START_DATE, end_date=END_DATE)
         if ds is not None and len(ds):
-            return pd.Timestamp(ds[-1]).strftime('%Y-%m-%d')
+            return pd.Timestamp(ds[0]).strftime('%Y-%m-%d')
     except Exception:
         pass
-    return END_DATE
+    return START_DATE
 
 
 def _pool_key(symbols):
@@ -254,15 +260,9 @@ def save_finance_data(data):
     if missing:
         print('[提示] 以下字段在数据中不存在，已跳过: %s' % missing)
     out_cols = ['date', 'symbol'] + [f for f in fields if f in data.columns]
-    # 写之前先把上次的同名结果归档，避免换接口/换字段重跑时覆盖丢失
-    archive_outputs(OUTPUT_DIR, ['finance_data.csv'],
-                    tag=make_tag(STOCK_POOL, START_DATE, END_DATE, FIN_API),
-                    params={'股票池': STOCK_POOL, '区间': '%s ~ %s' % (START_DATE, END_DATE),
-                            '接口': FIN_API, '字段': FIN_FIELDS,
-                            '报告期': RPT_TYPE, '数据类型': DATA_TYPE},
-                    script='财务字段数据获取.py')
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     data[out_cols].to_csv(FIN_FILE, index=False, encoding='utf-8-sig')
+    archive_outputs(OUTPUT_DIR, ['finance_data.csv'], script='财务字段数据获取.py')
     print('财务数据已保存: %s（%d 条记录）' % (FIN_FILE, len(data)))
     return data
 

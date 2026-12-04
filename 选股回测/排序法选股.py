@@ -42,7 +42,7 @@ import pandas as pd
 
 # 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 
 # =====================================================================
@@ -71,8 +71,8 @@ FACTORS = [
 #  不同因子的表格起止时间可能不同，这里统一设置「选股逻辑」的运行窗口。
 #  实际参与选股的交易日 = 各因子表格日期的并集 ∩ [START_DATE, END_DATE]。
 # =====================================================================
-START_DATE = '2022-01-06'
-END_DATE = '2023-10-01'
+START_DATE = '2023-01-01'
+END_DATE = '2025-12-29'
 
 # =====================================================================
 #  其他可调参数
@@ -332,16 +332,6 @@ def run():
         print('  [{0}] 选入 {1} 只，当前持仓 {2} 只'.format(date, len(selected), len(holdings)))
 
     # 4) 写出结果
-    factor_names = ('%s等%d个因子' % (FACTORS[0]['name'], len(FACTORS))
-                    if len(FACTORS) > 1 else FACTORS[0]['name'])
-    archive_outputs(_abspath(OUTPUT_DIR), ['选股结果.csv', '换仓明细.csv'],
-                    tag=make_tag(factor_names, 'G%d_TOP%d' % (GROUP_NUM, TOP_N), START_DATE, END_DATE),
-                    params={'因子': ', '.join('%s(%s)' % (f['name'], f['direction']) for f in FACTORS),
-                            '区间': '%s ~ %s' % (START_DATE, END_DATE),
-                            '市值分组数': GROUP_NUM, '每组只数': TOP_N,
-                            '换仓间隔': REBALANCE_INTERVAL, '强制持有期': HOLDING_PERIOD,
-                            '市值来源': MKT_CAP_CSV or '掘金接口'},
-                    script='排序法选股.py')
     os.makedirs(_abspath(OUTPUT_DIR), exist_ok=True)
 
     sel_df = pd.DataFrame(
@@ -357,6 +347,7 @@ def run():
     )
     trade_path = os.path.join(_abspath(OUTPUT_DIR), '换仓明细.csv')
     trade_df.to_csv(trade_path, index=False, encoding=CSV_ENCODING)
+    archive_outputs(_abspath(OUTPUT_DIR), ['选股结果.csv', '换仓明细.csv'], script='排序法选股.py')
 
     print('=' * 60)
     print('运行完成。')

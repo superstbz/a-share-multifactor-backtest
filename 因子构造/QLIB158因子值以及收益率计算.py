@@ -23,9 +23,9 @@ import pandas as pd
 
 from 量价字段数据获取 import fetch_mktcap, MCAP_FIELD, START_DATE, END_DATE, OUTPUT_DIR, ALIGNED_FILE
 
-# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
+# 项目根目录的共用归档模块：写完结果后把产物镜像到 结果归档/ 对应目录
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 
 # =====================================================================
@@ -336,17 +336,6 @@ def save_outputs(factors):
     if not factors:
         raise RuntimeError('因子集为空')
 
-    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
-    archive_outputs(OUTPUT_DIR, ['%s_factor_values_long.csv' % FACTOR_SET_NAME, RETURN_FILE],
-                    tag=make_tag(FACTOR_SET_NAME, START_DATE, END_DATE,
-                                 '市值中性' if DO_NEUTRALIZE else '无市值中性',
-                                 '行业中性' if DO_INDUSTRY_NEUTRALIZE else '无行业中性'),
-                    params={'因子集': FACTOR_SET_NAME, '窗口': list(WINDOWS),
-                            '区间': '%s ~ %s' % (START_DATE, END_DATE),
-                            '市值中性化': DO_NEUTRALIZE, '行业中性化': DO_INDUSTRY_NEUTRALIZE,
-                            '去极值MAD': MAD_N, '缺失率阈值': MAX_MISSING_RATIO},
-                    script='因子值以及收益率计算.py')
-
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     long_path = os.path.join(OUTPUT_DIR, '%s_factor_values_long.csv' % FACTOR_SET_NAME)
 
@@ -484,6 +473,8 @@ def main():
     save_outputs(processed)                              # 4. 输出因子长表
     print('步骤 5/5：输出收益率宽表...')
     save_return_wide(data)                               # 5. 输出收益率宽表
+    archive_outputs(OUTPUT_DIR, ['%s_factor_values_long.csv' % FACTOR_SET_NAME, RETURN_FILE],
+                    script='QLIB158因子值以及收益率计算.py')
     print('全部完成。')
 
 

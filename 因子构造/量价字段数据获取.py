@@ -9,7 +9,7 @@
    3. 按交易日历对齐成宽表（停牌价格前值填充限10天，成交量停牌填0）
    4. 把对齐后的数据落成「一张表」aligned_data.csv，供计算程序直接读取
 
- 用法：直接运行本文件（跑一次即可），之后「因子值以及收益率计算.py」读表计算，
+ 用法：直接运行本文件（跑一次即可），之后「QLIB158因子值以及收益率计算.py」读表计算，
        不必再重新拉数。
     python 量价字段数据获取.py
  运行前提：掘金终端已打开并登录；pip install gm。
@@ -30,7 +30,7 @@ from gm.api import *
 
 # 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs, make_tag  # noqa: E402
+from 结果归档 import archive_outputs  # noqa: E402
 
 warnings.filterwarnings('ignore')
 
@@ -40,15 +40,14 @@ warnings.filterwarnings('ignore')
 # token：掘金终端「用户-密钥管理」里查看；从环境变量 GM_TOKEN 读取，避免明文提交
 set_token(os.environ.get('GM_TOKEN', ''))
 
-STOCK_POOL =       'index:SHSE.000852'                   # 股票池：直接写代码列表（交易所.代码）
-# 'index:SHSE.000852'      # 中证1000成分股
-# 也可以写指数成分股（区间内成分并集，注意幸存者偏差）：
-# STOCK_POOL = 'index:SHSE.000300'      # 沪深300成分股
+STOCK_POOL = ''                          # 旧：直接写代码列表或 'index:...'；留空则改用下方 STOCK_POOL_CSV
+STOCK_POOL_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              '..', '股票池构建', 'stock_pool_20240628.csv')   # 股票池统一从这里读（列：stock_code）
 
-START_TIME = '2021-01-01 09:00:00'      # 起止时间（history 拉量价用，带时分秒）
-END_TIME = '2023-12-31 16:00:00'
-START_DATE = '2021-01-01'               # 起止日期（交易日历/市值/成分股用）
-END_DATE = '2023-12-31'
+START_TIME = '2024-01-01 09:00:00'      # 起止时间（history 拉量价用，带时分秒）
+END_TIME = '2025-12-31 16:00:00'
+START_DATE = '2024-01-01'               # 起止日期（交易日历/市值/成分股用）
+END_DATE = '2025-12-31'
 
 FREQUENCY = '1d'                        # 数据频率
 ADJUST = ADJUST_POST                   # 复权：ADJUST_PREV 前复权 / ADJUST_POST 后复权 / ADJUST_NONE 不复权
@@ -67,23 +66,80 @@ ALIGNED_FILE = os.path.join(OUTPUT_DIR, 'aligned_data.csv')   # 对齐后落成�
 # 股票池解析：支持代码列表 或 'index:SHSE.000300' 形式的指数成分
 #嗷嗷嗷，写指数要加index，写股票代码就不用他直接返回了
 # =====================================================================
+def _to_gm_symbol(code):
+    """把 CSV 里的代码统一成掘金格式 'SHSE.600000' / 'SZSE.000001'；无法识别返回 None。
+
+    支持三种写法：掘金原样（SHSE.600000）、带交易所后缀（000019.XSHE / 605255.XSHG）、
+    纯 6 位代码（6/9 开头→沪市，0/3 开头→深市）。
+    """
+    code = str(code).strip().upper()
+    if not code:
+        return None
+    if '.' in code:
+        head, tail = code.split('.', 1)
+        if head in ('SHSE', 'SZSE', 'BJSE'):
+            return code                       # 已是掘金格式
+        ex = {'XSHG': 'SHSE', 'SH': 'SHSE', 'XSHE': 'SZSE', 'SZ': 'SZSE'}.get(tail)
+        return ('%s.%s' % (ex, head)) if ex else None
+    if code[:1] in ('6', '9'):
+        return 'SHSE.' + code
+    if code[:1] in ('0', '3'):
+        return 'SZSE.' + code
+    return None
+
+
+def load_stock_pool_from_csv(path):
+    """从 CSV 读取股票池（列名 stock_code，或第一列），转掘金格式并去重排序。
+
+    文件缺失 / 无有效代码时抛错；个别无法识别的代码跳过并告警。
+    """
+    if not os.path.exists(path):
+        raise FileNotFoundError('股票池 CSV 不存在: %s' % path)
+    df = pd.read_csv(path, encoding='utf-8-sig', dtype=str)
+    if df.empty:
+        raise ValueError('股票池 CSV 为空: %s' % path)
+    col = 'stock_code' if 'stock_code' in df.columns else df.columns[0]
+    raw_codes = [c for c in df[col].astype(str).tolist() if str(c).strip()]
+    if not raw_codes:
+        raise ValueError('股票池 CSV 无股票代码列: %s' % path)
+    codes, bad = [], 0
+    for c in raw_codes:
+        s = _to_gm_symbol(c)
+        if s:
+            codes.append(s)
+        else:
+            bad += 1
+    if bad:
+        print('[警告] 股票池 CSV 中 %d 个代码格式无法识别，已跳过' % bad)
+    codes = sorted(set(codes))
+    if not codes:
+        raise ValueError('股票池 CSV 中无有效代码: %s' % path)
+    print('从 CSV 读取股票池 %d 只: %s' % (len(codes), path))
+    return codes
+
+
 def resolve_stock_pool():
+    # 优先从 CSV 读取股票池（统一入口，改文件即可换池）
+    if STOCK_POOL_CSV:
+        return load_stock_pool_from_csv(STOCK_POOL_CSV)
     pool = STOCK_POOL
     if isinstance(pool, str) and pool.startswith('index:'):
         index_symbol = pool.split(':', 1)[1]
         try:
             # 新版接口 stk_get_index_constituents 只支持「单日」成分股查询，
             # 旧接口 get_history_constituents 已弃用（返回 list，不再可用）。
-            # 用 END_DATE 所在区间最后一个交易日做锚点，取该时点成分股。
-            anchor = _last_trade_date()
+            # 锚点取 START_DATE 后第一个交易日：只用回测起点当天已知的成分，
+            # 避免用 END_DATE（末期）成分回看历史造成未来函数。
+            anchor = _first_trade_date()
             df = stk_get_index_constituents(index=index_symbol, trade_date=anchor)
             if df is None or len(df) == 0:
-                # 锚定日取不到时兜底：默认最新交易日
+                # 锚定日取不到时兜底：退回最新交易日（含前视，仅应急）
+                print('[警告] %s 取不到成分股，兜底改用最新成分（含前视，仅应急）' % anchor)
                 df = stk_get_index_constituents(index=index_symbol)
-                anchor = '最新交易日'
+                anchor = '最新交易日（含前视）'
             col = 'symbol' if 'symbol' in df.columns else df.columns[0]
             pool = sorted(set(df[col].astype(str).tolist()))
-            print('从指数 %s 提取成分股 %d 只（锚定 %s，单时点成分，含幸存者偏差，研究时注意）'
+            print('从指数 %s 提取成分股 %d 只（锚定 %s，起点单时点成分；忽略期间调仓，无前视）'
                   % (index_symbol, len(pool), anchor))
         except Exception as e:
             print('指数成分获取失败: %s，请改用代码列表' % e)
@@ -91,15 +147,15 @@ def resolve_stock_pool():
     return [str(s).upper() for s in pool]
 
 
-def _last_trade_date():
-    """返回 END_DATE（含）之前最后一个交易日，用于锚定指数成分股查询。"""
+def _first_trade_date():
+    """返回 START_DATE（含）之后第一个交易日，用于锚定指数成分股查询（无前视）。"""
     try:
         ds = get_trading_dates(exchange='SHSE', start_date=START_DATE, end_date=END_DATE)
         if ds is not None and len(ds):
-            return pd.Timestamp(ds[-1]).strftime('%Y-%m-%d')
+            return pd.Timestamp(ds[0]).strftime('%Y-%m-%d')
     except Exception:
         pass
-    return END_DATE
+    return START_DATE
 
 
 def _pool_key(symbols):
@@ -323,22 +379,16 @@ def save_aligned_data(data):
     """把对齐后的量价宽表合并成一张长表并保存到 ALIGNED_FILE。
 
     输出列：date, symbol, open, high, low, close, volume, amount, vwap, free_shr
-    （一行 = 某股票在某交易日的一条记录）。「因子值以及收益率计算.py」直接读这张表，
+    （一行 = 某股票在某交易日的一条记录）。「QLIB158因子值以及收益率计算.py」直接读这张表，
     不再重新拉数、不再重新对齐。
     """
     fields = ['open', 'high', 'low', 'close', 'volume', 'amount', 'vwap', 'free_shr']
     parts = [data[f].stack().rename(f) for f in fields]
     long_df = pd.concat(parts, axis=1).reset_index()
     long_df.columns = ['date', 'symbol'] + fields
-    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
-    archive_outputs(OUTPUT_DIR, ['aligned_data.csv'],
-                    tag=make_tag(STOCK_POOL, START_DATE, END_DATE, FREQUENCY),
-                    params={'股票池': STOCK_POOL, '区间': '%s ~ %s' % (START_DATE, END_DATE),
-                            '频率': FREQUENCY, '复权': str(ADJUST), '市值字段': MCAP_FIELD,
-                            '暖机天数': WARMUP_DAYS},
-                    script='量价字段数据获取.py')
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     long_df.to_csv(ALIGNED_FILE, index=False, encoding='utf-8-sig')
+    archive_outputs(OUTPUT_DIR, ['aligned_data.csv'], script='量价字段数据获取.py')
     print('对齐数据已保存: %s（%d 行 = %d 天 × %d 股）'
           % (ALIGNED_FILE, len(long_df), data['close'].shape[0], data['close'].shape[1]))
     return long_df

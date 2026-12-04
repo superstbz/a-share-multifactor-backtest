@@ -26,8 +26,15 @@
 """
 
 import os
+import sys
+
 import numpy as np
 import pandas as pd
+
+# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from 结果归档 import archive_outputs, make_tag  # noqa: E402
+
 
 # ====================================================================
 # 【配置区】—— 每次只改这里即可
@@ -247,25 +254,28 @@ def run():
         end = dates[-1]
     if start > end:
         raise ValueError('START_DATE 不能晚于 END_DATE')
-    nav_inv = nav.loc[start:end]
-    if len(nav_inv) == 0:
+    nav_win = nav.loc[start:end]
+    if len(nav_win) == 0:
         raise ValueError('回测区间 [%s, %s] 内无交易日，请检查 START_DATE/END_DATE' % (start, end))
 
-    ret_net = nav.pct_change().fillna(0.0).loc[start:end]
+    # 区间起点归一到 1.0（组合与各基准同一基准日），否则基准带着全表累计涨幅、起点对不齐
+    nav_inv = nav_win / nav_win.iloc[0]
+    bench_inv = {name: bench_navs[name].loc[start:end] / bench_navs[name].loc[start:end].iloc[0]
+                 for name in bench_navs}
+
+    ret_net = nav_inv.pct_change().fillna(0.0)
     n_days = len(nav_inv)
     years = n_days / ANNUALIZE
     turn_in_window = [r for r in turn_rows if start <= r[0] <= end]
 
-    # 7) 指标（ret_net / bench_net 都在全序列上算 pct_change 再切片，保证口径一致）
-    bench_net_inv = {name: bench_navs[name].pct_change().fillna(0.0).loc[start:end]
-                     for name in bench_navs}
+    # 7) 指标（ret_net / bench_net 都在区间内算 pct_change，保证口径一致）
+    bench_net_inv = {name: bench_inv[name].pct_change().fillna(0.0) for name in bench_inv}
     metrics = _portfolio_metrics(nav_inv, ret_net, turn_in_window, n_days, years)
-    bench_metrics = [_benchmark_metrics(nav_inv, bench_navs[name].loc[start:end],
-                                        ret_net, bench_net_inv[name], n_days, years)
-                     for name in bench_navs]
+    bench_metrics = [_benchmark_metrics(nav_inv, bench_inv[name], ret_net, bench_net_inv[name], n_days, years)
+                     for name in bench_inv]
 
     # 8) 输出
-    _report(metrics, bench_metrics, start, end, nav_inv, bench_navs, turn_in_window)
+    _report(metrics, bench_metrics, start, end, nav_inv, bench_inv, turn_in_window)
 
     return nav, bench_navs, metrics
 
@@ -302,41 +312,65 @@ def _benchmark_metrics(nav_inv, bench_inv, ret_net, bench_net, n_days, years):
     excess = ret_net - bench_net
     ann_ret = _annualized(nav_inv.iloc[0], nav_inv.iloc[-1], years)
     ann_alpha = ann_ret - bench_ann
+    cum_alpha = float(nav_inv.iloc[-1] / bench_inv.iloc[-1]) - 1.0
+    # 阿尔法口径：相对净值曲线 = 组合净值 / 基准净值（起点=1）
+    alpha_nav = nav_inv / bench_inv
+    alpha_ann = float(alpha_nav.iloc[-1]) ** (1.0 / years) - 1.0 if years > 0 else np.nan
+    alpha_dd = float((alpha_nav / alpha_nav.cummax() - 1.0).min())
     ir = float(excess.mean() / excess.std(ddof=1) * np.sqrt(ANNUALIZE)) if excess.std(ddof=1) > 0 else np.nan
     win_rate = float((ret_net > bench_net).mean())
     return {
         '基准年化收益': bench_ann,
         '基准最大回撤': bench_dd,
+        '累计alpha': cum_alpha,
         '年化alpha': ann_alpha,
+        '阿尔法年化': alpha_ann,
+        '阿尔法最大回撤': alpha_dd,
         '信息比率': ir,
         '日度胜率': win_rate,
     }
 
 
-def _report(metrics, bench_metrics, start, end, nav_inv, bench_navs, turn_in_window):
+def _report(metrics, bench_metrics, start, end, nav_inv, bench_inv, turn_in_window):
     """输出控制台汇总 + CSV + 图表。"""
     out_dir = _abspath(OUTPUT_DIR)
+    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
+    archive_outputs(out_dir,
+                    ['回测净值曲线.csv', '回测绩效汇总.csv', '回测基准对比.csv',
+                     '回测换手明细.csv', '回测净值曲线.png'],
+                    tag=make_tag(start, end, '+'.join(bench_inv.keys())),
+                    params={'回测区间': '%s ~ %s' % (start, end),
+                            '基准': ', '.join(bench_inv.keys()),
+                            '换仓明细': TRADE_FILE,
+                            '收益表': RETURN_FILE,
+                            '佣金': COMMISSION_RATE, '印花税': STAMP_TAX_RATE, '滑点': SLIPPAGE_RATE},
+                    script='回测.py')
     os.makedirs(out_dir, exist_ok=True)
 
-    # 净值曲线 CSV（组合 + 各基准净值）
+    # 净值曲线 CSV（组合 + 各基准净值 + 各基准累计阿尔法）
     curve = pd.DataFrame({
         '日期': nav_inv.index.tolist(),
         '组合净值': nav_inv.values,
         '组合日收益': nav_inv.pct_change().fillna(0.0).values,
         '组合回撤': (nav_inv / nav_inv.cummax() - 1.0).values,
     })
-    for name in bench_navs:
-        curve[name + '净值'] = bench_navs[name].loc[start:end].values
+    for name in bench_inv:
+        curve[name + '净值'] = bench_inv[name].values
+        curve[name + '累计阿尔法'] = (nav_inv.values / bench_inv[name].values) - 1.0
     curve_path = os.path.join(out_dir, '回测净值曲线.csv')
     curve.to_csv(curve_path, index=False, encoding='utf-8-sig')
 
-    # 绩效汇总 CSV（组合自身指标，key-value）
-    perf = pd.DataFrame({'指标': list(metrics.keys()), '数值': list(metrics.values())})
+    # 绩效汇总 CSV（组合自身指标 + 各基准的阿尔法指标，key-value）
+    rows = [{'指标': k, '数值': v} for k, v in metrics.items()]
+    for name, bm in zip(bench_inv.keys(), bench_metrics):
+        rows += [{'指标': '阿尔法年化[%s]' % name, '数值': bm['阿尔法年化']},
+                 {'指标': '阿尔法最大回撤[%s]' % name, '数值': bm['阿尔法最大回撤']}]
+    perf = pd.DataFrame(rows)
     perf_path = os.path.join(out_dir, '回测绩效汇总.csv')
     perf.to_csv(perf_path, index=False, encoding='utf-8-sig')
 
     # 基准对比 CSV（每个基准一行）
-    bench_df = pd.DataFrame([{'基准': name, **bm} for name, bm in zip(bench_navs.keys(), bench_metrics)])
+    bench_df = pd.DataFrame([{'基准': name, **bm} for name, bm in zip(bench_inv.keys(), bench_metrics)])
     bench_path = os.path.join(out_dir, '回测基准对比.csv')
     bench_df.to_csv(bench_path, index=False, encoding='utf-8-sig')
 
@@ -361,11 +395,13 @@ def _report(metrics, bench_metrics, start, end, nav_inv, bench_navs, turn_in_win
             print('  %-16s %s' % (k, v))
     print('-' * 78)
     print('【基准对比】')
-    bpct = ['基准年化收益', '基准最大回撤', '年化alpha', '日度胜率']
-    for name, bm in zip(bench_navs.keys(), bench_metrics):
+    for name, bm in zip(bench_inv.keys(), bench_metrics):
         line = '  %-10s' % name
         line += '  基准年化 %7.2f%%' % (bm['基准年化收益'] * 100.0)
         line += '  年化alpha %7.2f%%' % (bm['年化alpha'] * 100.0)
+        line += '  累计alpha %8.2f%%' % (bm['累计alpha'] * 100.0)
+        line += '  阿尔法年化 %7.2f%%' % (bm['阿尔法年化'] * 100.0)
+        line += '  阿尔法回撤 %7.2f%%' % (bm['阿尔法最大回撤'] * 100.0)
         line += '  信息比率 %6.2f' % bm['信息比率']
         line += '  基准回撤 %7.2f%%' % (bm['基准最大回撤'] * 100.0)
         line += '  胜率 %6.2f%%' % (bm['日度胜率'] * 100.0)
@@ -374,13 +410,14 @@ def _report(metrics, bench_metrics, start, end, nav_inv, bench_navs, turn_in_win
     print('已导出：\n  %s\n  %s\n  %s\n  %s' % (curve_path, perf_path, bench_path, turn_path))
 
     if PLOT:
-        _plot(curve, out_dir)
+        _plot(curve, list(bench_inv.keys()), out_dir)
 
 
-def _plot(curve, out_dir):
-    """画净值对比（组合 + 各基准）+ 回撤两张图。"""
+def _plot(curve, bench_names, out_dir):
+    """画净值对比（组合 + 各基准）+ 累计阿尔法 + 回撤三张图。"""
     try:
         import matplotlib.pyplot as plt
+        import matplotlib.dates as mdates
         from matplotlib import font_manager
     except ImportError:
         print('[提示] 未安装 matplotlib，已跳过画图')
@@ -397,28 +434,48 @@ def _plot(curve, out_dir):
     else:
         cn = False
 
-    fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
+    # 日期转成时间轴，否则逐日标签挤成一团
+    x = pd.to_datetime(curve['日期'])
+    colors = ['#2ca02c', '#1f77b4', '#9467bd', '#ff7f0e', '#8c564b', '#17becf']
+    bcolor = {name: colors[i % len(colors)] for i, name in enumerate(bench_names)}
 
+    fig, axes = plt.subplots(3, 1, figsize=(12, 10.5), sharex=True)
+    fig.subplots_adjust(hspace=0.28)
+
+    # 上图：净值（组合 + 基准，均以区间首日=1 归一）
     ax = axes[0]
-    ax.plot(curve['日期'], curve['组合净值'], label='组合' if cn else 'Portfolio', lw=1.8, color='#d62728')
-    bench_cols = [c for c in curve.columns if c.endswith('净值')]
-    colors = ['#1f77b4', '#2ca02c', '#9467bd', '#ff7f0e', '#8c564b', '#17becf']
-    for i, c in enumerate(bench_cols):
-        label = c[:-2] if cn else c[:-2]
-        ax.plot(curve['日期'], curve[c], label=label, lw=1.1, alpha=0.85, color=colors[i % len(colors)])
-    ax.set_ylabel('净值' if cn else 'NAV')
+    ax.plot(x, curve['组合净值'], label='组合' if cn else 'Portfolio', lw=1.8, color='#d62728')
+    for name in bench_names:
+        ax.plot(x, curve[name + '净值'], label=name, lw=1.1, alpha=0.85, color=bcolor[name])
+    ax.axhline(1.0, color='#888888', lw=0.8, ls='--', alpha=0.6)
+    ax.set_ylabel('净值（起点=1）' if cn else 'NAV (start=1)')
     ax.set_title('策略净值 vs 基准' if cn else 'Strategy NAV vs Benchmarks')
     ax.legend()
     ax.grid(alpha=0.3)
 
+    # 中图：累计阿尔法（组合净值 / 基准净值 - 1）
     ax = axes[1]
-    ax.fill_between(curve['日期'], curve['组合回撤'] * 100.0, 0, color='#d62728', alpha=0.5)
+    for name in bench_names:
+        col = name + '累计阿尔法'
+        ax.plot(x, curve[col] * 100.0, label=name, lw=1.2, color=bcolor[name])
+        ax.fill_between(x, curve[col] * 100.0, 0, color=bcolor[name], alpha=0.15)
+    ax.axhline(0.0, color='#555555', lw=0.9)
+    ax.set_ylabel('累计阿尔法(%)' if cn else 'Cumulative Alpha(%)')
+    ax.set_title('累计阿尔法（组合/基准-1）' if cn else 'Cumulative Alpha')
+    ax.legend()
+    ax.grid(alpha=0.3)
+
+    # 下图：组合回撤
+    ax = axes[2]
+    ax.fill_between(x, curve['组合回撤'] * 100.0, 0, color='#d62728', alpha=0.5)
     ax.set_ylabel('回撤(%)' if cn else 'Drawdown(%)')
     ax.set_title('组合回撤' if cn else 'Portfolio Drawdown')
     ax.grid(alpha=0.3)
 
-    fig.autofmt_xdate()
-    fig.tight_layout()
+    locator = mdates.AutoDateLocator(minticks=6, maxticks=12)
+    axes[-1].xaxis.set_major_locator(locator)
+    axes[-1].xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
+
     fig_path = os.path.join(out_dir, '回测净值曲线.png')
     fig.savefig(fig_path, dpi=130, bbox_inches='tight')
     plt.close(fig)

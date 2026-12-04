@@ -35,8 +35,15 @@ set_token(os.environ.get('GM_TOKEN', ''))
 # =====================================================================
 
 import os
+import sys
+
 import numpy as np
 import pandas as pd
+
+# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from 结果归档 import archive_outputs, make_tag  # noqa: E402
+
 
 # =====================================================================
 #  【接口 1】因子数据配置 —— 想选几个因子就填几个
@@ -54,7 +61,9 @@ IC为正，dasc
 '''
 #  ⚠️ direction 请务必按你的因子语义设置，下面是示例，不是标准答案。
 FACTORS = [
-    {'name': 'VSTD60', 'direction': 'dasc'},
+    {'name': 'MAX10', 'direction': 'dasc'},
+{'name': 'QTLU10', 'direction': 'dasc'},{'name': 'RESI20', 'direction': 'asc'},
+{'name': 'CNTP20', 'direction': 'dasc'},
 
 ]
 # ====================================================================
@@ -323,6 +332,16 @@ def run():
         print('  [{0}] 选入 {1} 只，当前持仓 {2} 只'.format(date, len(selected), len(holdings)))
 
     # 4) 写出结果
+    factor_names = ('%s等%d个因子' % (FACTORS[0]['name'], len(FACTORS))
+                    if len(FACTORS) > 1 else FACTORS[0]['name'])
+    archive_outputs(_abspath(OUTPUT_DIR), ['选股结果.csv', '换仓明细.csv'],
+                    tag=make_tag(factor_names, 'G%d_TOP%d' % (GROUP_NUM, TOP_N), START_DATE, END_DATE),
+                    params={'因子': ', '.join('%s(%s)' % (f['name'], f['direction']) for f in FACTORS),
+                            '区间': '%s ~ %s' % (START_DATE, END_DATE),
+                            '市值分组数': GROUP_NUM, '每组只数': TOP_N,
+                            '换仓间隔': REBALANCE_INTERVAL, '强制持有期': HOLDING_PERIOD,
+                            '市值来源': MKT_CAP_CSV or '掘金接口'},
+                    script='排序法选股.py')
     os.makedirs(_abspath(OUTPUT_DIR), exist_ok=True)
 
     sel_df = pd.DataFrame(

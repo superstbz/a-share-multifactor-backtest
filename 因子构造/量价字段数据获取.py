@@ -19,6 +19,7 @@ from __future__ import print_function, absolute_import
 
 import hashlib
 import os
+import sys
 import time
 import warnings
 
@@ -26,6 +27,10 @@ import numpy as np
 import pandas as pd
 
 from gm.api import *
+
+# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from 结果归档 import archive_outputs, make_tag  # noqa: E402
 
 warnings.filterwarnings('ignore')
 
@@ -325,6 +330,13 @@ def save_aligned_data(data):
     parts = [data[f].stack().rename(f) for f in fields]
     long_df = pd.concat(parts, axis=1).reset_index()
     long_df.columns = ['date', 'symbol'] + fields
+    # 写之前先把上次的同名结果归档，避免换参数重跑时覆盖丢失
+    archive_outputs(OUTPUT_DIR, ['aligned_data.csv'],
+                    tag=make_tag(STOCK_POOL, START_DATE, END_DATE, FREQUENCY),
+                    params={'股票池': STOCK_POOL, '区间': '%s ~ %s' % (START_DATE, END_DATE),
+                            '频率': FREQUENCY, '复权': str(ADJUST), '市值字段': MCAP_FIELD,
+                            '暖机天数': WARMUP_DAYS},
+                    script='量价字段数据获取.py')
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     long_df.to_csv(ALIGNED_FILE, index=False, encoding='utf-8-sig')
     print('对齐数据已保存: %s（%d 行 = %d 天 × %d 股）'

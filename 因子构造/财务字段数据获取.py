@@ -18,12 +18,17 @@ from __future__ import print_function, absolute_import
 
 import hashlib
 import os
+import sys
 import time
 import warnings
 
 import pandas as pd
 
 from gm.api import *
+
+# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from 结果归档 import archive_outputs, make_tag  # noqa: E402
 
 warnings.filterwarnings('ignore')
 
@@ -249,6 +254,13 @@ def save_finance_data(data):
     if missing:
         print('[提示] 以下字段在数据中不存在，已跳过: %s' % missing)
     out_cols = ['date', 'symbol'] + [f for f in fields if f in data.columns]
+    # 写之前先把上次的同名结果归档，避免换接口/换字段重跑时覆盖丢失
+    archive_outputs(OUTPUT_DIR, ['finance_data.csv'],
+                    tag=make_tag(STOCK_POOL, START_DATE, END_DATE, FIN_API),
+                    params={'股票池': STOCK_POOL, '区间': '%s ~ %s' % (START_DATE, END_DATE),
+                            '接口': FIN_API, '字段': FIN_FIELDS,
+                            '报告期': RPT_TYPE, '数据类型': DATA_TYPE},
+                    script='财务字段数据获取.py')
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     data[out_cols].to_csv(FIN_FILE, index=False, encoding='utf-8-sig')
     print('财务数据已保存: %s（%d 条记录）' % (FIN_FILE, len(data)))

@@ -29,6 +29,10 @@ selection_result/
 *.csv
 *.zip
 
+# ===== 结果归档（自动备份，不入库） =====
+结果归档/
+_archive/
+
 # ===== 系统文件 =====
 .DS_Store
 Thumbs.db

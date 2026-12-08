@@ -143,8 +143,7 @@ def _lag_ratio(fin, s, k):
 
 
 def _cagr(fin, s, years):
-    """多年复合增速：只在年报（q==4）上按 years*4 个报告期滞后计算 CAGR。"""
-    k = years * 4
+    """多年复合增速：只在年报（q==4）上、按 years 个年报滞后计算 CAGR（qidx 校验 years*4）。"""
     tmp = pd.DataFrame({
         'symbol': fin['symbol'].values,
         'qidx': fin['qidx'].values,
@@ -153,9 +152,9 @@ def _cagr(fin, s, years):
     })
     ann = tmp[tmp['q'] == 4]
     g = ann.groupby('symbol')
-    prev = g['v'].shift(k)
-    pq = g['qidx'].shift(k)
-    valid = (ann['qidx'] - pq) == k
+    prev = g['v'].shift(years)          # 年报子集里每个位置=1年
+    pq = g['qidx'].shift(years)
+    valid = (ann['qidx'] - pq) == years * 4
     cagr = ((ann['v'] / prev) ** (1.0 / years) - 1).replace([np.inf, -np.inf], np.nan).where(valid)
     out = pd.Series(np.nan, index=tmp.index)
     out.loc[ann.index] = cagr.values
@@ -278,6 +277,24 @@ def compute_report_factors(fin):
     F['EBITDA'] = (ttm('net_prof') + ttm('inc_tax') + ttm('int_fee')
                    + ttm('depr_oga_cba') + ttm('amort_intg_ast') + ttm('amort_lt_exp_ppay'))  # EBITDA(TTM,正推)
 
+    # ---- 补充因子（中金图里的其余因子，多直接用衍生指标）----
+    F['ROA'] = st('roa')                                                    # 总资产报酬率(衍生)
+    F['ROIC'] = st('roic')                                                  # 投入资本回报率(衍生,非TTM)
+    F['ROE_cut'] = st('roe_weight_cut')                                     # 扣非加权ROE(衍生)
+    F['TOE'] = _div(ttm('net_prof') - ttm('net_cf_oper'), ttm('inc_oper'))  # 应计营业利润率TTM
+    F['SP_YOY'] = st('inc_oper_yoy')                                        # 营业收入同比(衍生)
+    F['OCF_YOY'] = st('net_cf_oper_yoy')                                    # 经营现金流同比(衍生)
+    F['OTG_3Y'] = _cagr(fin, st('ttl_inc_oper'), 3)                         # 营业总收入3年复合
+    F['NFA'] = st('fix_ast_turnover_rate')                                  # 固定资产周转率
+    F['QPM'] = st('sale_npm')                                               # 销售净利率(衍生)
+    F['CURR'] = st('curr_rate')                                             # 流动比率(衍生)
+    F['QR'] = st('quick_rate')                                              # 速动比率(衍生)
+    F['GR'] = st('cash_rate')                                               # 现金比率(衍生)
+    F['Debt_Asset'] = st('ast_liab_rate')                                   # 资产负债率(衍生)
+    F['ITGD'] = st('ebit_int_cover')                                        # 利息保障倍数(衍生)
+    F['NWC'] = st('net_work_cptl')                                          # 净营运资本(绝对量,供估值)
+    F['FCFF'] = st('fcff')                                                  # 企业自由现金流(绝对量,供估值)
+
     # ---- 复合因子（截面 zscore 等权）----
     F['Acc'] = F['ACC']                                                               # 应计因子
     F['Growth'] = _composite(fin, F, ['NP_YOY', 'OTMG_q_YOY', 'OPG_q_YOY', 'PTFOG_q_YOY', 'TA_YOY'])
@@ -300,6 +317,7 @@ def compute_valuation_factors(val):
     F['LN_MC'] = np.log(a.where(a > 0))                          # 流通市值对数
     F['FC_MC'] = _div(a, tot)                                    # 流通市值占比
     F['CAP'] = np.log(tot.where(tot > 0))                        # 市值对数
+    F['CAP_TTM'] = np.log(tot.where(tot > 0))                    # 市值对数(TTM,同CAP)
     F['EP_TTM'] = _div(1.0, _col(val, 'pe_ttm'))                 # 市盈率倒数=净利TTM/市值
     F['BP_LR'] = _div(1.0, _col(val, 'pb_lyr'))                  # 账面市值比=净资产/市值
     F['SP_TTM'] = _div(1.0, _col(val, 'ps_ttm'))                 # 市销率倒数=营收TTM/市值
@@ -309,6 +327,29 @@ def compute_valuation_factors(val):
     F['EBITDA_TTM'] = _col(val, 'ev_ebitda')                     # 企业价值倍数 EV/EBITDA
     F['PEG_TTM'] = _col(val, 'peg_lyr')                          # 市盈率/盈利增长率
     return F
+
+
+# =====================================================================
+# 混合估值因子：报告期绝对量（已映射日频）÷ 日频市值
+# =====================================================================
+def compute_hybrid_valuation(daily_long, val):
+    """FCFP_TTM=企业自由现金流/总市值；NOCF_TTM=净营运资本/总市值。
+
+    daily_long 里已含映射到日频的 FCFF / NWC 绝对量，此处除以日频 tot_mv。
+    """
+    tot = val[['date', 'symbol', 'tot_mv']].dropna(subset=['tot_mv']).copy()
+    out = []
+    for src, name in [('FCFF', 'FCFP_TTM'), ('NWC', 'NOCF_TTM')]:
+        sub = daily_long[daily_long['factor'] == src][['date', 'symbol', 'value']].rename(columns={'value': src})
+        if sub.empty:
+            continue
+        m = tot.merge(sub, on=['date', 'symbol'], how='left')
+        m['value'] = (m[src] / m['tot_mv']).replace([np.inf, -np.inf], np.nan)
+        m['factor'] = name
+        out.append(m[['date', 'symbol', 'factor', 'value']].dropna(subset=['value']))
+    if out:
+        return pd.concat(out, ignore_index=True)
+    return pd.DataFrame(columns=['date', 'symbol', 'factor', 'value'])
 
 
 # =====================================================================
@@ -384,10 +425,14 @@ def main():
 
     V = compute_valuation_factors(val)
     val_long = _factors_to_long(val, V)
+    # 混合估值因子：报告期绝对量(已映射日频) ÷ 日频市值
+    hybrid_long = compute_hybrid_valuation(daily_long, val)
+    if not hybrid_long.empty:
+        val_long = pd.concat([val_long, hybrid_long], ignore_index=True)
     save_factors(val_long, VAL_FACTOR_FILE, '估值/股权因子')
 
     print('全部完成：报告期因子 %d 个，估值/股权因子 %d 个，日频映射因子 %d 个。'
-          % (len(F), len(V), daily_long['factor'].nunique()))
+          % (len(F), val_long['factor'].nunique(), daily_long['factor'].nunique()))
 
 
 if __name__ == '__main__':

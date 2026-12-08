@@ -111,7 +111,7 @@ STATEMENT_FIELDS = {
         # 现金流质量 / 偿债 / 结构
         'net_cf_oper_oi,net_cf_oper_np,net_cf_oper_oni,cash_rcv_sale_oi,'
         'net_cf_oper_tl,net_cf_oper_int_debt,net_cf_oper_curr_liab,ebit_int_cover,'
-        'ast_liab_rate,curr_rate,quick_rate,cash_rate,liab_eqy_rate,eqy_mult'
+        'ast_liab_rate,curr_rate,quick_rate,cash_rate,liab_eqy_rate,eqy_mult,fcff,fcfe'
     ),
 }
 

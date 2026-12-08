@@ -80,7 +80,7 @@ STATEMENT_FIELDS = {
     # 利润表：盈利/成长/估值的绝对量（用于 TTM、同比、环比、SUE 计算）
     'stk_get_fundamentals_income': (
         'inc_oper,ttl_inc_oper,cost_oper,ttl_cost_oper,exp_fin,int_fee,exp_int,'
-        'oper_prof,ttl_prof,inc_tax,net_prof,net_prof_pcom,min_int_inc,eps_base,eps_dil'
+        'oper_prof,ttl_prof,inc_tax,net_prof,net_prof_pcom,min_int_inc,eps_base'
     ),
     # 资产负债表：资产/负债/权益明细（周转率、偿债、账面市值比 BP 的分母等）
     'stk_get_fundamentals_balance': (
@@ -315,7 +315,7 @@ def _normalize(raw, is_daily):
     df['date'] = pd.to_datetime(df[dcol]).dt.date
     df['symbol'] = df['symbol'].astype(str).str.upper()
     if 'pub_date' in df.columns:
-        df['pub_date'] = pd.to_datetime(df['pub_date']).dt.date
+        df['pub_date'] = pd.to_datetime(df['pub_date']).dt.normalize()  # datetime64，供合并 max 取最晚公告日
     cols = ['date', 'symbol'] + [c for c in df.columns if c not in ('date', 'symbol', dcol)]
     return df[cols].sort_values(['symbol', 'date']).reset_index(drop=True)
 

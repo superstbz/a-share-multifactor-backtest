@@ -20,7 +20,7 @@ __pycache__/
 
 # ===== 运行数据与缓存（不入库） =====
 gmcache/
-factor_result/
+因子构造/factor_value/
 ic_result/
 backtest_result/
 selection_result/

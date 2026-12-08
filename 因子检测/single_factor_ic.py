@@ -29,16 +29,10 @@
 from __future__ import annotations
 
 import argparse
-import os
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
-# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs  # noqa: E402
 
 
 # 注意：matplotlib 仅用于画图，已改为惰性导入（见 setup_chinese_font / _plot）。
@@ -51,21 +45,21 @@ from 结果归档 import archive_outputs  # noqa: E402
 BASE_DIR = Path(__file__).resolve().parent  # 程序所在目录，文件默认从这里读
 
 # 1) 输入文件（放同目录写文件名即可；也可写绝对路径）
-FACTOR_FILE = "../因子构造/factor_result/26日指数移动均线_wide.csv"     # 因子宽表：date + 股票，值=因子值（换成你要测的因子文件名即可）
-RETURN_FILE = "../因子构造/factor_result/ret_1d_wide.csv"  # 收益率宽表：date + 股票，值=当日收益率
+FACTOR_FILE = "../因子构造/factor_value/26日指数移动均线_wide.csv"  # 因子宽表：date + 股票，值=因子值（换成你要测的因子文件名即可）
+RETURN_FILE = "../因子构造/factor_value/ret_1d_wide.csv"  # 收益率宽表：date + 股票，值=当日收益率
 
 # 2) 检测区间（写 "YYYY-MM-DD" 字符串；None 表示不限、测全区间）
 START_DATE = "2022-01-04"   # 检测起点（例 "2022-01-04"；不限则写 None）
 END_DATE = "2023-12-29"     # 检测终点（例 "2023-12-29"；不限则写 None）
 
 # 3) 未来持有期（交易日）。想测几个写几个，例如 [1, 5, 20, 60]
-FORWARD_PERIODS = [5,30,60,90,120,150]
+FORWARD_PERIODS = [5,21,63,84,120,150]
 
 # 4) IC 口径：pearson=普通IC，spearman=rank IC
 IC_METHODS = ["pearson", "spearman"]
 
 # 5) 采样步长：每 N 个交易日取一个截面。日频因子取 1；想减少相邻截面重叠可设成持有期大小
-SAMPLE_STEP = 1
+SAMPLE_STEP = 21
 
 # 6) 输出
 OUTPUT_DIR = "ic_result"  # 结果输出子目录（相对程序所在目录）
@@ -321,10 +315,6 @@ def run(
 
     if plot:
         _plot(summary, series_store, prefix, out_root)
-
-    archive_outputs(str(out_root),
-                    [prefix + '_ic_summary.csv', prefix + '_ic_series.csv', prefix + '_ic_plot.png'],
-                    script='single_factor_ic.py')
 
 
 def _plot(summary: pd.DataFrame, series_store: dict, prefix: str, out_root: Path) -> None:

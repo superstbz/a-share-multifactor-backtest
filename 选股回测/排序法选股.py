@@ -35,14 +35,9 @@ set_token(os.environ.get('GM_TOKEN', ''))
 # =====================================================================
 
 import os
-import sys
 
 import numpy as np
 import pandas as pd
-
-# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs  # noqa: E402
 
 
 # =====================================================================
@@ -51,19 +46,17 @@ from 结果归档 import archive_outputs  # noqa: E402
 #    trade_date, symbol, factor_name, factor_value
 #  其中 factor_name 是因子标识，一个文件包含全部因子。
 # =====================================================================
-DATA_CSV = r'../因子构造/factor_result\alpha158_factor_values_long.csv'
+DATA_CSV = r'../因子构造/factor_value\alpha158_factor_values_long.csv'
 
 # 从 DATA_CSV 中挑选哪些因子参与排名（name 需与 factor_name 列完全一致）。
 #  direction 排名方向：'desc' = 因子值越大名次越靠前（越大越好）；
 #              'asc'  = 因子值越小名次越靠前（越小越好）。
 '''IC为负：asc,
-IC为正，dasc
+IC为正，desc
 '''
 #  ⚠️ direction 请务必按你的因子语义设置，下面是示例，不是标准答案。
 FACTORS = [
-    {'name': 'MAX10', 'direction': 'dasc'},
-{'name': 'QTLU10', 'direction': 'dasc'},{'name': 'RESI20', 'direction': 'asc'},
-{'name': 'CNTP20', 'direction': 'dasc'},
+    {'name': 'WVMA60', 'direction': 'asc'},
 
 ]
 # ====================================================================
@@ -79,8 +72,8 @@ END_DATE = '2025-12-29'
 # =====================================================================
 REBALANCE_INTERVAL = 21   # 排序/选股/换仓频率：每 N 个交易日一次（5 ≈ 一周）
 HOLDING_PERIOD = 0        # 强制持有期（交易日数）：买入后至少持有 N 天才允许卖出
-GROUP_NUM = 3              # 按市值分组的组数（3 = 大/中/小）
-TOP_N = 20                 # 每组选取的股票数（最终共 GROUP_NUM * TOP_N 只）
+GROUP_NUM = 1              # 按市值分组的组数（3 = 大/中/小）
+TOP_N = 10                 # 每组选取的股票数（最终共 GROUP_NUM * TOP_N 只）
 OUTPUT_DIR = 'selection_result'  # 输出目录（相对本脚本所在目录）
 
 # 市值来源：默认 '' 用掘金接口取总市值 tot_mv（需打开掘金终端）；
@@ -347,7 +340,6 @@ def run():
     )
     trade_path = os.path.join(_abspath(OUTPUT_DIR), '换仓明细.csv')
     trade_df.to_csv(trade_path, index=False, encoding=CSV_ENCODING)
-    archive_outputs(_abspath(OUTPUT_DIR), ['选股结果.csv', '换仓明细.csv'], script='排序法选股.py')
 
     print('=' * 60)
     print('运行完成。')

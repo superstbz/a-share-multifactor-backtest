@@ -16,16 +16,11 @@
 from __future__ import print_function, absolute_import
 
 import os
-import sys
 
 import numpy as np
 import pandas as pd
 
 from 量价字段数据获取 import fetch_mktcap, MCAP_FIELD, START_DATE, END_DATE, OUTPUT_DIR, ALIGNED_FILE
-
-# 项目根目录的共用归档模块：写完结果后把产物镜像到 结果归档/ 对应目录
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs  # noqa: E402
 
 
 # =====================================================================
@@ -35,7 +30,7 @@ FACTOR_SET_NAME = 'alpha158'           # 因子集名称（写入 factor_categor
 WINDOWS = [5, 10, 20, 30, 60]          # Alpha158 滚动窗口
 
 DO_NEUTRALIZE = True                  # 市值中性化开关
-DO_INDUSTRY_NEUTRALIZE = True         # 行业中性化开关（独立于市值开关）
+DO_INDUSTRY_NEUTRALIZE = False        # 行业中性化开关（独立于市值开关）
 INDUSTRY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              OUTPUT_DIR, 'industry_result .csv')  # 行业映射文件（注意文件名含空格）
 INDUSTRY_COL = 'sw_l1_name'            # 行业列：sw_l1_name=申万一级 / sw_l2_name=申万二级
@@ -473,8 +468,6 @@ def main():
     save_outputs(processed)                              # 4. 输出因子长表
     print('步骤 5/5：输出收益率宽表...')
     save_return_wide(data)                               # 5. 输出收益率宽表
-    archive_outputs(OUTPUT_DIR, ['%s_factor_values_long.csv' % FACTOR_SET_NAME, RETURN_FILE],
-                    script='QLIB158因子值以及收益率计算.py')
     print('全部完成。')
 
 

@@ -19,7 +19,6 @@ from __future__ import print_function, absolute_import
 
 import hashlib
 import os
-import sys
 import time
 import warnings
 
@@ -27,10 +26,6 @@ import numpy as np
 import pandas as pd
 
 from gm.api import *
-
-# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs  # noqa: E402
 
 warnings.filterwarnings('ignore')
 
@@ -42,11 +37,11 @@ set_token(os.environ.get('GM_TOKEN', ''))
 
 STOCK_POOL = ''                          # 旧：直接写代码列表或 'index:...'；留空则改用下方 STOCK_POOL_CSV
 STOCK_POOL_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                              '..', '股票池构建', 'stock_pool_20240628.csv')   # 股票池统一从这里读（列：stock_code）
+                              '..', '股票池构建', 'csi_bank_constituents_232425.csv')   # 股票池统一从这里读（列：stock_code）
 
-START_TIME = '2024-01-01 09:00:00'      # 起止时间（history 拉量价用，带时分秒）
+START_TIME = '2023-01-01 09:00:00'      # 起止时间（history 拉量价用，带时分秒）
 END_TIME = '2025-12-31 16:00:00'
-START_DATE = '2024-01-01'               # 起止日期（交易日历/市值/成分股用）
+START_DATE = '2023-01-01'               # 起止日期（交易日历/市值/成分股用）
 END_DATE = '2025-12-31'
 
 FREQUENCY = '1d'                        # 数据频率
@@ -58,8 +53,8 @@ WARMUP_DAYS = 90                       # 暖机期（交易日）：在 START_DA
                                         # 用于填满长窗口因子（如 240 日）的回看期，避免正式区间开头整段为 NaN
 USE_CACHE = True                        # 缓存原始量价数据，避免重复请求网络
 
-OUTPUT_DIR = 'factor_result'            # 结果输出目录
-ALIGNED_FILE = os.path.join(OUTPUT_DIR, 'aligned_data.csv')   # 对齐后落成的一张表（date,symbol,open/high/low/close/volume/amount/vwap/free_shr）
+OUTPUT_DIR = 'factor_value'  # 结果输出目录
+ALIGNED_FILE = os.path.join(OUTPUT_DIR, 'aligned_data_bank.csv')   # 对齐后落成的一张表（date,symbol,open/high/low/close/volume/amount/vwap/free_shr）
 
 
 # =====================================================================
@@ -388,7 +383,6 @@ def save_aligned_data(data):
     long_df.columns = ['date', 'symbol'] + fields
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     long_df.to_csv(ALIGNED_FILE, index=False, encoding='utf-8-sig')
-    archive_outputs(OUTPUT_DIR, ['aligned_data.csv'], script='量价字段数据获取.py')
     print('对齐数据已保存: %s（%d 行 = %d 天 × %d 股）'
           % (ALIGNED_FILE, len(long_df), data['close'].shape[0], data['close'].shape[1]))
     return long_df

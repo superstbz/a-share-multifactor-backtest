@@ -15,11 +15,11 @@
   5. 等权回测各组，计算年化收益、波动率、夏普比率等指标。
 
 数据来源（全部本地 CSV，无需掘金终端）：
-  - 因子值：因子构造/factor_result/alpha158_factor_values_long.csv
+  - 因子值：因子构造/factor_value/alpha158_factor_values_long.csv
     （长表：trade_date, symbol, factor_name, factor_category, factor_value，
       一个文件含 158 个 alpha158 因子，按 factor_name 筛选）
-  - 个股日收益：因子构造/factor_result/ret_1d_wide.csv（宽表：date + 股票，值=当日收益）
-  - 量价数据：因子构造/factor_result/raw_cache_1d_20200816_20231231_5df8c706.csv
+  - 个股日收益：因子构造/factor_value/ret_1d_wide.csv（宽表：date + 股票，值=当日收益）
+  - 量价数据：因子构造/factor_value/raw_cache_1d_20200816_20231231_5df8c706.csv
     （symbol, open, high, low, close, volume, amount, eob, free_shr，用于判停牌/涨停）
 
 回测约定：
@@ -34,15 +34,10 @@
 """
 
 import os
-import sys
 import time
 
 import numpy as np
 import pandas as pd
-
-# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs  # noqa: E402
 
 
 # =====================================================================
@@ -52,9 +47,9 @@ from 结果归档 import archive_outputs  # noqa: E402
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 1) 数据文件（相对路径解析到本脚本目录下；也可写绝对路径）
-FACTOR_FILE = '../因子构造/factor_result/alpha158_factor_values_long.csv'  # 长表，含 158 个因子
-RETURN_FILE = '../因子构造/factor_result/ret_1d_wide.csv'  # 个股日收益宽表
-PRICE_FILE = '../因子构造/factor_result/raw_cache_1d_20200816_20231231_5df8c706.csv'  # 量价（判停牌/涨停）
+FACTOR_FILE = '../因子构造/factor_value/alpha158_factor_values_long.csv'  # 长表，含 158 个因子
+RETURN_FILE = '../因子构造/factor_value/ret_1d_wide.csv'  # 个股日收益宽表
+PRICE_FILE = '../因子构造/factor_value/raw_cache_1d_20220816_20251231_be3d532d.csv'  # 量价（判停牌/涨停）
 
 # 2) 被测因子：可填多个，需与 factor_name 列完全一致（如 BETA10 / ROC20 / ...）
 # 2) 被测因子：可填多个，需与 factor_name 列完全一致（如 BETA10 / ROC20 / ...）
@@ -462,11 +457,6 @@ def _report(factor_name, summary, navs, start_dt, end_dt, n_rebalance):
 
     if PLOT:
         _plot(curve, prefix, out_dir)
-
-    archive_outputs(out_dir,
-                    ['%s_分组绩效.csv' % prefix, '%s_分组净值.csv' % prefix,
-                     '%s_分组净值.png' % prefix],
-                    script='因子分层回测.py')
 
 
 def _plot(curve, prefix, out_dir):

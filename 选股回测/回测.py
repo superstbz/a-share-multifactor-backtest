@@ -10,7 +10,7 @@
 【数据来源】
   - 换仓明细：选股回测/selection_result/换仓明细.csv（列：换仓日, 动作, 股票代码, 说明；
               动作 ∈ 买入 / 卖出 / 强制持有）
-  - 个股日收益：因子构造/factor_result/ret_1d_wide.csv（后复权收盘价的单日涨跌幅 pct_change）
+  - 个股日收益：因子构造/factor_value/ret_1d_wide.csv（后复权收盘价的单日涨跌幅 pct_change）
   - 基准：见下方 BENCHMARKS 列表，可配多个；每个基准可走本地 CSV（date+ret/close）
           或掘金 history 接口（csv 留空时，需打开掘金终端）。
 
@@ -26,14 +26,9 @@
 """
 
 import os
-import sys
 
 import numpy as np
 import pandas as pd
-
-# 项目根目录的共用归档模块：写结果前把旧结果移入 结果归档/，换参数重跑不丢失
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from 结果归档 import archive_outputs  # noqa: E402
 
 
 # ====================================================================
@@ -44,7 +39,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 1) 输入文件
 TRADE_FILE = 'selection_result/换仓明细.csv'  # 实际换仓动作（含强制持有期）
-RETURN_FILE = '../因子构造/factor_result/ret_1d_wide.csv'  # 个股日收益宽表（date + 股票，值=当日收益）
+RETURN_FILE = '../因子构造/factor_value/ret_1d_wide.csv'  # 个股日收益宽表（date + 股票，值=当日收益）
 
 # 2) 回测区间（'YYYY-MM-DD'；留空=自动：起点取首个换仓日，终点取收益表最后一日）
 START_DATE = ''
@@ -56,7 +51,7 @@ END_DATE = ''
 #    csv    本地基准收益表路径（date + ret/close 列）；
 #    留空则走掘金接口实时取 symbol
 BENCHMARKS = [
-    {'name': '中证1000', 'symbol': 'SHSE.000852', 'csv': ''},
+    {'name': '中正银行', 'symbol': 'SZSE.399986', 'csv': ''},
     # 加基准照抄一行即可，csv 留空就走掘金实时取（需开掘金终端）：
     # {'name': '沪深300', 'symbol': 'SHSE.000300', 'csv': ''},
     # {'name': '中证500', 'symbol': 'SHSE.000905', 'csv': ''},
@@ -400,11 +395,6 @@ def _report(metrics, bench_metrics, start, end, nav_inv, bench_inv, turn_in_wind
 
     if PLOT:
         _plot(curve, list(bench_inv.keys()), out_dir)
-
-    archive_outputs(out_dir,
-                    ['回测净值曲线.csv', '回测绩效汇总.csv', '回测基准对比.csv',
-                     '回测换手明细.csv', '回测净值曲线.png'],
-                    script='回测.py')
 
 
 def _plot(curve, bench_names, out_dir):

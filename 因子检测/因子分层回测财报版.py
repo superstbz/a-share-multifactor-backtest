@@ -51,7 +51,7 @@ FACTOR_FILES = [  # 财报因子长表（date, symbol, factor, value），可填
     '../因子构造/factor_value/财报因子值_估值日频.csv',
 ]
 RETURN_FILE = '../因子构造/factor_value/ret_1d_wide.csv'  # 个股日收益宽表
-PRICE_FILE = '../因子构造/factor_value/raw_cache_1d_20220816_20251231_be3d532d.csv'  # 量价（判停牌/涨停）
+PRICE_FILE = '../因子构造/factor_value/raw_cache_1d_20150816_20171231_e920d43c.csv'  # 量价（判停牌/涨停）
 
 # 2) 被测因子：填 [] = 自动测试 FACTOR_FILES 里的全部因子；也可显式列出（如 ['ROE', 'GPM', 'EP_TTM']）
 FACTORS = []

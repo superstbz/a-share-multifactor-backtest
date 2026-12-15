@@ -37,12 +37,12 @@ set_token(os.environ.get('GM_TOKEN', ''))
 
 STOCK_POOL = ''                          # 旧：直接写代码列表或 'index:...'；留空则改用下方 STOCK_POOL_CSV
 STOCK_POOL_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                              '..', '股票池构建', 'csi_bank_constituents_232425.csv')   # 股票池统一从这里读（列：stock_code）
+                              '..', '股票池构建', 'csi_bank_constituents_2016-2017.csv')   # 股票池统一从这里读（列：stock_code）
 
-START_TIME = '2023-01-01 09:00:00'      # 起止时间（history 拉量价用，带时分秒）
-END_TIME = '2025-12-31 16:00:00'
-START_DATE = '2023-01-01'               # 起止日期（交易日历/市值/成分股用）
-END_DATE = '2025-12-31'
+START_TIME = '2016-01-01 09:00:00'      # 起止时间（history 拉量价用，带时分秒）
+END_TIME = '2017-12-31 16:00:00'
+START_DATE = '2016-01-01'               # 起止日期（交易日历/市值/成分股用）
+END_DATE = '2017-12-31'
 
 FREQUENCY = '1d'                        # 数据频率
 ADJUST = ADJUST_POST                   # 复权：ADJUST_PREV 前复权 / ADJUST_POST 后复权 / ADJUST_NONE 不复权

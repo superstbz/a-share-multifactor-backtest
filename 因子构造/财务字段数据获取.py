@@ -51,10 +51,10 @@ set_token(os.environ.get('GM_TOKEN', ''))
 
 STOCK_POOL = ''                          # 旧：直接写代码列表或 'index:...'；留空则改用下方 STOCK_POOL_CSV
 STOCK_POOL_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                              '..', '股票池构建', 'csi_bank_constituents_232425.csv')   # 股票池统一从这里读（列：stock_code）
+                              '..', '股票池构建', 'csi_bank_constituents_2016-2017.csv')   # 股票池统一从这里读（列：stock_code）
 
-START_DATE = '2023-01-01'               # 起止日期（财报接口按报告期过滤；估值/市值按交易日过滤）
-END_DATE = '2025-12-31'
+START_DATE = '2016-01-01'               # 起止日期（财报接口按报告期过滤；估值/市值按交易日过滤）
+END_DATE = '2017-12-31'
 WARMUP_YEARS = 5                        # 暖机年数：报告期数据多拉 WARMUP_YEARS 年前的历史，
                                          # 供 TTM(1年)/同比(1年)/SUE(2年)/3Y/5Y复合增速(5年) 回看；
                                          # 只算 TTM/同比可改为 1。估值/市值按交易日，无暖机。

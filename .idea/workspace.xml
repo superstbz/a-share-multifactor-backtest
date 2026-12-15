@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="025aeed6-bbe9-4e8e-bae1-e062ff9a28e2" name="更改" comment="财报因子补齐中金图遗漏 + 修 OP_3Y/OP_5Y bug" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <excluded-from-favorite>
+      <branch-storage>
+        <map>
+          <entry type="LOCAL">
+            <value>
+              <list>
+                <branch-info repo="$PROJECT_DIR$" source="main" />
+              </list>
+            </value>
+          </entry>
+        </map>
+      </branch-storage>
+    </excluded-from-favorite>
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="123" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="4.610527437463885E-293" />
+      <entry key="MS500" value="3.4483916972265524E-59" />
+      <entry key="S2" value="3.4136877288159443E-15" />
+      <entry key="S5" value="3.119866482040736E-6" />
+      <entry key="S10" value="0.00354081384336312" />
+      <entry key="S30" value="0.5732803210671071" />
+      <entry key="S60" value="2.469871626546949" />
+      <entry key="M2" value="5.360935475814252" />
+      <entry key="M5" value="8.661957498172661" />
+      <entry key="M10" value="10.189119611967865" />
+      <entry key="M15" value="10.758710711016091" />
+      <entry key="M30" value="11.361661030661114" />
+      <entry key="H1" value="11.676296381367951" />
+      <entry key="H2" value="11.872562600103409" />
+      <entry key="H4" value="13.510508619358218" />
+      <entry key="D1" value="97.3841795054446" />
+      <entry key="W1" value="260.1415277097534" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0" />
+      <entry key="S60" value="1.0" />
+      <entry key="M2" value="1.0" />
+      <entry key="M5" value="1.0" />
+      <entry key="M10" value="1.0" />
+      <entry key="M15" value="1.0" />
+      <entry key="M30" value="1.0000000000012186" />
+      <entry key="H1" value="1.0000024125447373" />
+      <entry key="H2" value="1.003452889839392" />
+      <entry key="H4" value="1.1328789003434516" />
+      <entry key="D1" value="6.314688792925005" />
+      <entry key="W1" value="15.207550065718536" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="2.0161019145228976E-6" />
+      <entry key="MS500" value="0.07259429574535763" />
+      <entry key="S2" value="0.5190696352715319" />
+      <entry key="S5" value="0.7692933970662325" />
+      <entry key="S10" value="0.8806252074549153" />
+      <entry key="S30" value="1.5299927196713312" />
+      <entry key="S60" value="3.4469919350965905" />
+      <entry key="M2" value="6.348591216032712" />
+      <entry key="M5" value="9.656595016851035" />
+      <entry key="M10" value="11.18633805809381" />
+      <entry key="M15" value="11.756831200072348" />
+      <entry key="M30" value="12.360707912442917" />
+      <entry key="H1" value="12.675818736020336" />
+      <entry key="H2" value="12.87577342950115" />
+      <entry key="H4" value="14.643243656904637" />
+      <entry key="D1" value="103.69867587600724" />
+      <entry key="W1" value="275.3490057929562" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 2,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3MUHX1SdWxW2zvEVNnKZLJvgHH1" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_MARK_IGNORED_FILES_AS_EXCLUDED&quot;: &quot;true&quot;,
+    &quot;Git.CreateWorkingTree.LastParentPath&quot;: &quot;C:/Users/AAA/Desktop&quot;,
+    &quot;Git.Working.Tree.Tab.closed.by.user&quot;: &quot;closed&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Python.QLIB158因子值以及收益率计算.executor&quot;: &quot;Run&quot;,
+    &quot;Python.single_factor_ic.executor&quot;: &quot;Run&quot;,
+    &quot;Python.回测.executor&quot;: &quot;Run&quot;,
+    &quot;Python.因子值以及收益率计算.executor&quot;: &quot;Run&quot;,
+    &quot;Python.因子分层回测.executor&quot;: &quot;Run&quot;,
+    &quot;Python.因子分层回测财报版.executor&quot;: &quot;Run&quot;,
+    &quot;Python.技术指标类因子构建ds.executor&quot;: &quot;Run&quot;,
+    &quot;Python.排序法选股.executor&quot;: &quot;Run&quot;,
+    &quot;Python.数据获取.executor&quot;: &quot;Run&quot;,
+    &quot;Python.财务字段数据获取.executor&quot;: &quot;Run&quot;,
+    &quot;Python.财报因子值计算程序（中金金融工程研究）.executor&quot;: &quot;Run&quot;,
+    &quot;Python.量价字段数据获取.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/AAA/Desktop/py2/结果归档/因子检测/分层回测结果&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\AAA\Desktop\py2\结果归档\因子检测\分层回测结果" />
+      <recent name="C:\Users\AAA\Desktop\py2\股票池构建" />
+      <recent name="C:\Users\AAA\Desktop\py2\因子构造\factor_result" />
+      <recent name="C:\Users\AAA\Desktop\py2\因子构造" />
+      <recent name="C:\Users\AAA\Desktop\py2\factor_result" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\AAA\Desktop\py2\结果归档\因子检测\分层回测结果" />
+      <recent name="C:\Users\AAA\Desktop\py2\因子检测\分层回测结果" />
+      <recent name="C:\Users\AAA\Desktop\py2\结果归档\因子检测" />
+      <recent name="C:\Users\AAA\Desktop\py2\因子构造" />
+      <recent name="C:\Users\AAA\Desktop\py2\结果归档\因子构造" />
+    </key>
+  </component>
+  <component name="RunAnythingCache">
+    <option name="myCommands">
+      <command value="git add -A    " />
+    </option>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-9e1d95ea72ba-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.329" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="默认任务">
+      <changelist id="025aeed6-bbe9-4e8e-bae1-e062ff9a28e2" name="更改" comment="" />
+      <created>1795398261501</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1795398261501</updated>
+      <workItem from="1795398262567" duration="14359000" />
+      <workItem from="1795420022239" duration="123000" />
+      <workItem from="1795420190919" duration="655000" />
+      <workItem from="1795420883722" duration="4237000" />
+      <workItem from="1795480131896" duration="9426000" />
+      <workItem from="1795568700274" duration="19000" />
+      <workItem from="1795568981800" duration="649000" />
+      <workItem from="1795570094317" duration="27000" />
+      <workItem from="1795590882979" duration="1324000" />
+      <workItem from="1795657357940" duration="1821000" />
+      <workItem from="1795672621298" duration="7416000" />
+      <workItem from="1795743262315" duration="9451000" />
+      <workItem from="1796018463397" duration="7492000" />
+      <workItem from="1796188367014" duration="932000" />
+      <workItem from="1796281378202" duration="4206000" />
+      <workItem from="1796352285146" duration="14834000" />
+      <workItem from="1796606834832" duration="33060000" />
+      <workItem from="1797235667628" duration="13000" />
+    </task>
+    <task id="LOCAL-00001" summary="切换因子">
+      <option name="closed" value="true" />
+      <created>1795418601915</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1795418601915</updated>
+    </task>
+    <task id="LOCAL-00002" summary="切换因子">
+      <option name="closed" value="true" />
+      <created>1795419806764</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1795419806764</updated>
+    </task>
+    <task id="LOCAL-00003" summary="把依赖包目录从版本控制中移出去">
+      <option name="closed" value="true" />
+      <created>1795420610922</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1795420610922</updated>
+    </task>
+    <task id="LOCAL-00004" summary="Revert &quot;首次提交：多因子选股与回测程序&quot;&#10;&#10;This reverts commit 58b42f6c">
+      <option name="closed" value="true" />
+      <created>1795421022090</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1795421022091</updated>
+    </task>
+    <task id="LOCAL-00005" summary="Revert &quot;首次提交：多因子选股与回测程序&quot;&#10;&#10;This reverts commit 58b42f6c">
+      <option name="closed" value="true" />
+      <created>1795421160692</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1795421160692</updated>
+    </task>
+    <task id="LOCAL-00006" summary="ds代码一分为二">
+      <option name="closed" value="true" />
+      <created>1795422395265</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1795422395265</updated>
+    </task>
+    <task id="LOCAL-00007" summary="ds代码一分为二">
+      <option name="closed" value="true" />
+      <created>1795422633056</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1795422633056</updated>
+    </task>
+    <task id="LOCAL-00008" summary="ds代码一分为二">
+      <option name="closed" value="true" />
+      <created>1795423674699</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1795423674699</updated>
+    </task>
+    <task id="LOCAL-00009" summary="ds代码一分为二">
+      <option name="closed" value="true" />
+      <created>1795671642273</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1795671642273</updated>
+    </task>
+    <task id="LOCAL-00010" summary="第一版选股与回测">
+      <option name="closed" value="true" />
+      <created>1795671976826</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1795671976826</updated>
+    </task>
+    <task id="LOCAL-00011" summary="因子分层回测程序，第二种因子检测方法">
+      <option name="closed" value="true" />
+      <created>1795747907717</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1795747907717</updated>
+    </task>
+    <task id="LOCAL-00012" summary="重构了因子构造模块，添加了财务字段获取的部分">
+      <option name="closed" value="true" />
+      <created>1796284187882</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1796284187882</updated>
+    </task>
+    <task id="LOCAL-00013" summary="添加了结果归档">
+      <option name="closed" value="true" />
+      <created>1796364888812</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1796364888812</updated>
+    </task>
+    <task id="LOCAL-00014" summary="添加了结果归档，添加股票池调用模块">
+      <option name="closed" value="true" />
+      <created>1796373561701</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1796373561701</updated>
+    </task>
+    <task id="LOCAL-00015" summary="添加了结果归档，添加股票池调用模块">
+      <option name="closed" value="true" />
+      <created>1796373569317</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1796373569317</updated>
+    </task>
+    <task id="LOCAL-00016" summary="加入财报因子计算部分">
+      <option name="closed" value="true" />
+      <created>1796707508266</created>
+      <option name="number" value="00016" />
+      <option name="presentableId" value="LOCAL-00016" />
+      <option name="project" value="LOCAL" />
+      <updated>1796707508266</updated>
+    </task>
+    <task id="LOCAL-00017" summary="因子分层回测，量价因子和财报因子分开测">
+      <option name="closed" value="true" />
+      <created>1796708324095</created>
+      <option name="number" value="00017" />
+      <option name="presentableId" value="LOCAL-00017" />
+      <option name="project" value="LOCAL" />
+      <updated>1796708324095</updated>
+    </task>
+    <task id="LOCAL-00018" summary="财报因子补齐中金图遗漏 + 修 OP_3Y/OP_5Y bug">
+      <option name="closed" value="true" />
+      <created>1796709972115</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1796709972115</updated>
+    </task>
+    <option name="localTasksCounter" value="19" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="HEAD" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+              <option name="SHOW_DETAILS_IN_CHANGES" value="false" />
+            </State>
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="切换因子" />
+    <MESSAGE value="Revert &quot;首次提交：多因子选股与回测程序&quot;&#10;&#10;This reverts commit 58b42f6c" />
+    <MESSAGE value="把依赖包目录从版本控制中移出去" />
+    <MESSAGE value="Revert &quot;ds代码一分为二&quot;&#10;&#10;This reverts commit 042d5dcffdaebf22255a842936d04a3d4535da45." />
+    <MESSAGE value="ds代码一分为二" />
+    <MESSAGE value="第一版选股与回测" />
+    <MESSAGE value="结构重新整理，分为了三大模块" />
+    <MESSAGE value="因子分层回测程序，第二种因子检测方法" />
+    <MESSAGE value="重构了因子构造模块，添加了财务字段获取的部分" />
+    <MESSAGE value="添加了结果归档" />
+    <MESSAGE value="添加了结果归档，添加股票池调用模块" />
+    <MESSAGE value="加入财报因子计算部分" />
+    <MESSAGE value="因子分层回测，量价因子和财报因子分开测" />
+    <MESSAGE value="财报因子补齐中金图遗漏 + 修 OP_3Y/OP_5Y bug" />
+    <option name="LAST_COMMIT_MESSAGE" value="财报因子补齐中金图遗漏 + 修 OP_3Y/OP_5Y bug" />
+  </component>
+  <component name="com.intellij.coverage.CoverageDataManagerImpl">
+    <SUITE FILE_PATH="coverage/py2$.coverage" NAME="因子分层回测财报版 覆盖结果" MODIFIED="1796792743454" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/因子检测" />
+    <SUITE FILE_PATH="coverage/py2$ds.coverage" NAME="技术指标类因子构建ds 覆盖结果" MODIFIED="1795416850356" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/py2$single_factor_ic.coverage" NAME="single_factor_ic 覆盖结果" MODIFIED="1795499633264" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/py2$QLIB158.coverage" NAME="QLIB158因子值以及收益率计算 覆盖结果" MODIFIED="1796792631312" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/因子构造" />
+  </component>
+</project>

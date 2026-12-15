@@ -1,0 +1,15 @@
+Index: 因子构造函数大全.py
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>###因子名称##\r\n##需要的量价或者财务数据\r\n##因子运算逻辑\r\n\r\n\r\n\r\n'''20日乖离率'''\r\ndef compute_bias(close, n=20):\r\n    \"\"\"BIAS 乖离率\"\"\"\r\n    ma = close.rolling(n).mean()\r\n    return (close - ma) / ma * 100.0\r\n\r\n'''60日变动速率'''\r\ndef compute_ROC(close, n=60):\r\n    #ROC60:60日变动速率\r\n    ax = close-close.shift(n)\r\n    bx = close.shift(n)\r\n    return (ax/bx.replace(0,np.nan))*100.0\r\n\r\n'''5日移动均线'''\r\ndef compute_MAC5(close, n=5):\r\n    mac = close.rolling(n).mean()\r\n    return (mac/close)*100.0\r\n\r\n'''26日指数移动均线'''\r\ndef compute_EMAC26(close, n=26):\r\n    ema = close.ewm(span=n, adjust=False).mean()\r\n    #adjust=false标准ema,ture则归一化\r\n    return (ema/close)*100.0\r\n\r\n'''12日量变动速率指标'''\r\ndef compute_VROC(volume, n=12):\r\n    a = volume-volume.shift(n)\r\n    return a/volume.shift(n).replace(0,np.nan)*100.0\r\n\r\n'''240日平均换手率'''\r\ndef compute_VOL240(free_shr,volume, n=240):\r\n    shr = free_shr.replace(0, np.nan)\r\n    daily_turnover = volume / shr * 100.0  # 逐日换手率\r\n    return daily_turnover.rolling(n).mean()
+===================================================================
+diff --git a/因子构造函数大全.py b/因子构造函数大全.py
+--- a/因子构造函数大全.py	(revision b158dd019ad879c64199778918809ac83267d495)
++++ b/因子构造函数大全.py	(date 1795420768038)
+@@ -1,5 +1,5 @@
+ ###因子名称##
+-##需要的量价或者财务数据
++##需要的量价或者财务数据11
+ ##因子运算逻辑
+ 
+ 
